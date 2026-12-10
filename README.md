@@ -1,63 +1,100 @@
-# expo-kit-wallet
+# Tailguard
 
-This is an [Expo](https://expo.dev) development-client app template for Solana Mobile wallets. It uses
-[@solana/kit](https://www.solanakit.com/) and [@wallet-ui/react-native-kit](https://wallet-ui.dev/) to connect to a
-mobile wallet, read account state, and run example wallet actions.
+**A pocket bodyguard for long-tail Solana tokens.** Scan or paste any token before you buy and get a plain-language read in seconds. Guard what you hold, and your phone buzzes the moment liquidity gets pulled or the price caves, with a one-tap exit to USDC from the alert.
 
-## Technologies
+Built for the Long Tail hackathon (Coingecko API x Superteam), Seeker Mobile Apps track.
 
-- [@solana/kit](https://www.solanakit.com/)
-- [@wallet-ui/react-native-kit](https://wallet-ui.dev/)
-- [Expo](https://expo.dev)
-- [HeroUI Native](https://heroui.com/docs/native)
-- [Uniwind](https://uniwind.dev/) (Tailwind CSS for React Native)
+<!-- Screenshots: add 2 to 4 here before submitting -->
 
-## Included wallet flows
+## Why it only makes sense on a phone
 
-- Connect and disconnect a mobile wallet.
-- Read the connected account balance and recent activity for the selected cluster.
-- Show the connected wallet's primary `.skr` domain and a "Seeker verified" badge when it holds a Seeker Genesis Token.
-- Sign a message with the connected account.
-- Sign a memo transaction.
-- Sign a Solana Sign-In payload.
-- Sign and submit a memo transaction after checking the connected account can pay the transaction fee.
+- **Camera:** point it at a token QR code and get the check.
+- **Clipboard:** copy a contract address in Telegram or X, switch to Tailguard, and it offers to check it right away.
+- **Push alerts:** guarded tokens are checked every minute while the app is open and about every 15 minutes in the background. A rug or a dump becomes a notification, not something you find out tomorrow.
+- **One tap from alert to exit:** the notification opens your position with a live Jupiter quote and an exit button. Your wallet signs over Mobile Wallet Adapter.
+- **Haptics:** the phone buzzes differently for Danger, Caution and Clear.
 
-## Get started
+## What it does
 
-1. Install dependencies.
+1. **Check:** for any Solana token, Tailguard reads the contract, pools and holders and returns Danger, Caution or Clear with the reasons:
+   - Can the creator still mint more or freeze your tokens?
+   - How much liquidity is there, and how much could you sell before the price moves 2%?
+   - How concentrated are holders, and how much does the developer hold?
+   - How old is the oldest pool? Is it dumping right now? Are sellers outnumbering buyers?
+   - Coingecko's GT Score.
+2. **Could you get out?** Pick $100, $500 or $2,000 and get a live sell quote from Jupiter: the USDC you would get and the price impact.
+3. **Guard:** guard any token, or connect your wallet and guard everything you hold in one tap. Choose your alert limits: liquidity down 20/30/50%, price down 15/25/40%.
+4. **Exit:** from an alert or the token page, sell 25, 50 or 100% to USDC. Jupiter builds the swap and your wallet signs it.
 
-   ```bash
-   npm install
-   ```
+The Danger, Caution and Clear labels, the findings and the "sellable now" estimate are Tailguard's own reading of the data, not Coingecko fields. Not financial advice.
 
-2. Build and run the Android development client.
+## How Coingecko API is used
 
-   ```bash
-   npm run android
-   ```
+Coingecko onchain data drives every screen. All calls go through the Tailguard proxy, so no key ships in the APK.
 
-This template depends on native modules and `expo-dev-client`, so use a development build instead of Expo Go.
+| Screen | Endpoint | Used for |
+|---|---|---|
+| Token check | `/onchain/networks/solana/tokens/{address}/info` | Mint and freeze authority, honeypot flag, GT Score, holder count and top-10 share, developer holdings, logo |
+| Token check | `/onchain/networks/solana/tokens/{address}` | Price, market cap, total liquidity across pools, 24h volume |
+| Token check | `/onchain/networks/solana/tokens/{address}/pools` | Pool age, 1h and 24h price change, buyers vs sellers, per-pool liquidity |
+| Check tab | `/onchain/networks/solana/trending_pools` | Trending tokens this hour |
+| Guard tab | `/onchain/wallets/{owner}/balances?networks=solana` | The connected wallet's holdings, already priced, with pool liquidity |
+| Guard alerts | `/onchain/simple/networks/solana/token_price/{addresses}` | Price and total liquidity for up to 30 guarded tokens per call, polled for alerts |
 
-You can start developing by editing the files inside the `src` directory. Expo Router routes live in `src/app`, and
-feature code lives in `src/features`.
+Every screen that shows Coingecko data carries "Data by CoinGecko API".
 
-## Wallet and network notes
+## How Solana Mobile is used
 
-- Devnet and Testnet have default RPC URLs. Localhost and Mainnet are disabled until you add an RPC URL in
-  Settings > Cluster.
-- The `.skr` domain and Seeker Genesis Token lookups always read from mainnet through the public
-  `https://api.mainnet-beta.solana.com` RPC, whichever cluster is selected.
-- The app asks the selected mobile wallet to approve connection, message signing, sign-in, transaction signing, and
-  transaction submission requests.
-- The sign-and-send demo creates a Memo Program transaction with the text entered in the app. It checks the wallet
-  balance for the estimated fee before submitting.
+- **Mobile Wallet Adapter** (via `@wallet-ui/react-native-kit`): connect, then sign and send the Jupiter exit transaction.
+- **Seeker features:** shows the wallet's `.skr` domain, and a "Seeker verified" badge for holders of the Seeker Genesis Token. Genesis holders can guard unlimited tokens; other wallets guard up to 10.
+- **Mainnet:** token data, holdings and exits are all mainnet.
 
-## Learn more
+Built from the official `expo-kit-wallet` template (`npx solana-mobile@latest create`). Native Android app on Expo and React Native, not a wrapped web app.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Run it
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Solana documentation](https://solana.com/docs): Learn how to build on Solana.
-- [Solana Kit documentation](https://www.solanakit.com/): Learn how to use the JavaScript SDK for Solana.
-- [Uniwind documentation](https://uniwind.dev/): Learn how to style your app with Tailwind CSS.
-- [Wallet UI documentation](https://wallet-ui.dev/): Learn how to build wallet-enabled Solana apps on web and mobile.
+You need Node 20+, JDK 17+ and the Android SDK.
+
+```bash
+npm install
+cp env.example .env          # add COINGECKO_API_KEY (the free Long Tail Analyst key works)
+npm run proxy                # http://localhost:8787 (the emulator reaches it at http://10.0.2.2:8787)
+npm run android              # builds the dev client and installs it on the emulator or a USB phone
+```
+
+Test the wallet flow on an emulator with the Solana Mobile Fake Wallet: `npx solana-mobile device install fakewallet`.
+
+### Deploy the proxy
+
+```bash
+cd proxy
+npx wrangler secret put COINGECKO_API_KEY
+npx wrangler deploy
+```
+
+Then set `EXPO_PUBLIC_PROXY_URL` to the Worker URL before building the release APK. The proxy only forwards the GET paths listed in `proxy/worker.mjs`, adds the key on the server and caches answers for 15 to 300 seconds.
+
+### Tests
+
+```bash
+npm test     # the token read and the link parser, offline, against recorded Coingecko responses in fixtures/
+```
+
+## Built from Dec 1
+
+Everything in `src/features/guard/`, `src/app/` (except settings), `proxy/`, `test/` and `scripts/` was written during the hackathon. The wallet, cluster, settings and shell code come from the official `expo-kit-wallet` template.
+
+## Project layout
+
+```
+src/app/(tabs)/index.tsx    Check: scan, paste, clipboard, recent checks, trending
+src/app/(tabs)/guard.tsx    Guard: wallet, holdings, guarded tokens, alert limits
+src/app/token/[address].tsx Token check, live exit quote, exit, guard button
+src/app/scan.tsx            QR scanner
+src/features/guard/         verdict, Coingecko client, Jupiter, alerts, storage
+proxy/                      Cloudflare Worker that holds the Coingecko key
+```
+
+## License
+
+Apache 2.0 (from the template).

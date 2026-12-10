@@ -13,7 +13,6 @@ const set = (key, value) => {
 set('org.gradle.jvmargs', '-Xmx1536m -XX:MaxMetaspaceSize=512m')
 set('org.gradle.parallel', 'false')
 set('org.gradle.workers.max', '2')
-set('kotlin.compiler.execution.strategy', 'in-process')
 set('reactNativeArchitectures', abis)
 writeFileSync(file, text)
 console.log(`gradle.properties: lean, ABIs ${abis}`)
