@@ -6,7 +6,11 @@ Built for the Long Tail hackathon (Coingecko API x Superteam), Seeker Mobile App
 
 **Install:** [download the latest APK](https://github.com/printernft/tailguard/releases/latest/download/tailguard.apk) (Seeker, any Android phone, or an emulator with the Solana Mobile Fake Wallet).
 
-<!-- Screenshots: add 2 to 4 here before submitting -->
+| Alert to Danger read | Could you get out? | Guard, signed in | Check |
+|---|---|---|---|
+| ![A guard alert opens the token: Danger, with the reasons](docs/1-alert-danger.png) | ![Live Jupiter sell quote for a $500 exit](docs/2-exit-quote.png) | ![Wallet verified with Sign In With Solana, guarded tokens with alerts](docs/3-guard-verified.png) | ![Check screen with trending Solana tokens](docs/4-check.png) |
+
+Screenshots are from the release APK on an Android emulator with live Coingecko API data. The ERIC alert above fired on its own six minutes after the token was guarded.
 
 ## Why it only makes sense on a phone
 
@@ -25,7 +29,7 @@ Built for the Long Tail hackathon (Coingecko API x Superteam), Seeker Mobile App
    - How old is the oldest pool? Is it dumping right now? Are sellers outnumbering buyers?
    - Coingecko's GT Score.
 2. **Could you get out?** Pick $100, $500 or $2,000 and get a live sell quote from Jupiter: the USDC you would get and the price impact.
-3. **Guard:** guard any token, or connect your wallet and guard everything you hold in one tap. Choose your alert limits: liquidity down 20/30/50%, price down 15/25/40%.
+3. **Guard:** guard any token, or connect your wallet, sign in with Solana, and guard everything you hold in one tap. Choose your alert limits: liquidity down 20/30/50%, price down 15/25/40%.
 4. **Exit:** from an alert or the token page, sell 25, 50 or 100% to USDC. Jupiter builds the swap and your wallet signs it.
 
 The Danger, Caution and Clear labels, the findings and the "sellable now" estimate are Tailguard's own reading of the data, not Coingecko fields. Not financial advice.
@@ -47,7 +51,10 @@ Every screen that shows Coingecko data carries "Data by CoinGecko API".
 
 ## How Solana Mobile is used
 
-- **Mobile Wallet Adapter** (via `@wallet-ui/react-native-kit`): connect, then sign and send the Jupiter exit transaction.
+- **Mobile Wallet Adapter** (via `@wallet-ui/react-native-kit`):
+  - connect the wallet;
+  - **Sign In With Solana** to prove the wallet is yours (no transaction, no fee) before Tailguard guards everything it holds;
+  - sign and send the Jupiter exit transaction to USDC.
 - **Seeker features:** shows the wallet's `.skr` domain, and a "Seeker verified" badge for holders of the Seeker Genesis Token. Genesis holders can guard unlimited tokens; other wallets guard up to 10.
 - **Mainnet:** token data, holdings and exits are all mainnet.
 

@@ -35,6 +35,10 @@ jobs:
       - name: Generate the Android project
         run: npx expo prebuild -p android --no-install
 
+      # Unminified release dexing for two ABIs needs more than the template's 2 GB heap.
+      - name: Give Gradle room
+        run: sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g/' android/gradle.properties
+
       # R8 minify strips WorkManager's Room database constructor (used by expo-background-task) and the app
       # crashes on launch, so release builds ship unminified.
       - name: Build the release APK (arm64 for Seeker and phones, x86_64 for emulators)
