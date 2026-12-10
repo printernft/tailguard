@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react'
 import { useQuery } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import { Stack, useLocalSearchParams } from 'expo-router'
+import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { Button } from 'heroui-native/button'
 import { useEffect, useState } from 'react'
 import { Alert, Linking, Pressable, Text, View } from 'react-native'
@@ -204,6 +205,7 @@ function ExitCard({
 }) {
   const [pct, setPct] = useState(100)
   const exit = useExitToUsdc()
+  const connected = Boolean(useMobileWallet().account)
   const raw = held ? ((BigInt(held.balanceRaw) * BigInt(pct)) / 100n).toString() : null
   const q = useQuery({
     enabled: Boolean(raw && raw !== '0'),
@@ -218,7 +220,9 @@ function ExitCard({
       <View className="gap-2 rounded-3xl border border-red-500/40 bg-red-500/10 p-4">
         <Text className="text-lg font-bold text-red-500">Guard alert</Text>
         <Text className="text-neutral-700 dark:text-neutral-300">
-          Connect your wallet on the Guard tab to see your position and exit in one tap.
+          {connected
+            ? `The connected wallet holds no ${r.symbol}, so there is nothing to exit. You are watching it only.`
+            : 'Connect your wallet on the Guard tab to see your position and exit in one tap.'}
         </Text>
       </View>
     )
