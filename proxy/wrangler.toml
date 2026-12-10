@@ -1,0 +1,6 @@
+name = "tailguard-proxy"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+# The Coingecko key is a secret, never in this file:
+#   npx wrangler secret put COINGECKO_API_KEY
