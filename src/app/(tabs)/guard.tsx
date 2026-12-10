@@ -10,7 +10,7 @@ import { Alert, Pressable, Text, View } from 'react-native'
 
 import type { Holding } from '@/features/guard/api'
 import { runGuardCheck, setupGuardAlerts } from '@/features/guard/monitor'
-import { $guards, $settings, addGuard, removeGuard, setSettings, type Guard } from '@/features/guard/store'
+import { $guards, $settings, $verified, addGuard, removeGuard, setSettings, type Guard } from '@/features/guard/store'
 import { Change, CoingeckoAttribution, LevelPill, SectionTitle, TokenAvatar } from '@/features/guard/ui'
 import { useGuardLimit } from '@/features/guard/use-guard-limit'
 import { useHoldings } from '@/features/guard/use-holdings'
@@ -18,6 +18,8 @@ import { usd } from '@/features/guard/verdict'
 import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 import { WalletFeatureAccount } from '@/features/wallet/wallet-feature-account'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
+import { useWalletSignIn } from '@/features/wallet/data-access/use-wallet-sign-in'
+import { formatError } from '@/features/wallet/util/format-error'
 
 const STABLES = new Set([
   'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
@@ -36,6 +38,8 @@ export default function GuardScreen() {
   const { isSeeker, limit } = useGuardLimit()
   const [alertsOn, setAlertsOn] = useState<boolean | null>(null)
   const guardList = Object.values(guards).sort((a, b) => b.addedAt - a.addedAt)
+  const verified = useStore($verified)
+  const isVerified = Boolean(wallet.account && verified?.address === String(wallet.account.address))
 
   useFocusEffect(
     useCallback(() => {
@@ -94,6 +98,8 @@ export default function GuardScreen() {
         </WalletUiConnectButton>
       )}
 
+      {wallet.account ? <VerifyWallet isVerified={isVerified} verifiedAt={verified?.at ?? null} /> : null}
+
       {isSeeker ? (
         <View className="flex-row items-center gap-2 rounded-2xl bg-emerald-500/10 p-3">
           <Ionicons color="#10B981" name="phone-portrait-outline" size={18} />
@@ -133,7 +139,7 @@ export default function GuardScreen() {
         <View className="gap-2">
           <View className="flex-row items-center justify-between">
             <SectionTitle>In your wallet</SectionTitle>
-            {guardable.length ? (
+            {guardable.length && isVerified ? (
               <Pressable onPress={guardAll}>
                 <Text className="font-semibold text-[#208AEF]">Guard all</Text>
               </Pressable>
@@ -254,6 +260,48 @@ function ChoiceRow({
           </Pressable>
         ))}
       </View>
+    </View>
+  )
+}
+
+// Sign In With Solana: one signature proves the wallet is yours before Tailguard guards what it holds.
+function VerifyWallet({ isVerified, verifiedAt }: { isVerified: boolean; verifiedAt: number | null }) {
+  const wallet = useMobileWallet()
+  const account = wallet.account
+  const signIn = useWalletSignIn({
+    account: account as NonNullable<typeof account>,
+    cluster: wallet.chain as Parameters<typeof useWalletSignIn>[0]['cluster'],
+    signIn: wallet.signIn,
+  })
+
+  if (!account) return null
+  if (isVerified) {
+    return (
+      <View className="flex-row items-center gap-2 rounded-2xl bg-emerald-500/10 p-3">
+        <Ionicons color="#10B981" name="checkmark-circle" size={18} />
+        <Text className="flex-1 text-sm text-emerald-600 dark:text-emerald-400">
+          Wallet verified with Sign In With Solana{verifiedAt ? ` on ${new Date(verifiedAt).toLocaleString()}` : ''}. Guard all is on.
+        </Text>
+      </View>
+    )
+  }
+  return (
+    <View className="gap-3 rounded-3xl border border-[#208AEF]/40 bg-[#208AEF]/10 p-4">
+      <Text className="text-lg font-bold text-neutral-900 dark:text-white">Prove it's your wallet</Text>
+      <Text className="text-neutral-700 dark:text-neutral-300">
+        Sign once with Sign In With Solana. No transaction, no fee. Then Tailguard can guard everything this wallet holds.
+      </Text>
+      <Button
+        isDisabled={signIn.isPending}
+        onPress={() =>
+          signIn.mutate('Verify this wallet to turn on Tailguard alerts for the tokens it holds.', {
+            onError: (e) => Alert.alert('Sign-in not completed', formatError(e)),
+            onSuccess: () => $verified.set({ address: String(account.address), at: Date.now() }),
+          })
+        }
+      >
+        {signIn.isPending ? 'Waiting for your wallet...' : 'Sign in with Solana'}
+      </Button>
     </View>
   )
 }

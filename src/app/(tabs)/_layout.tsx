@@ -23,6 +23,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons color={color as string} name={focused ? 'scan-circle' : 'scan-circle-outline'} size={size} />
           ),
+          headerTitle: 'Tailguard',
           title: 'Check',
         }}
       />
@@ -33,6 +34,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons color={color as string} name={focused ? 'shield' : 'shield-outline'} size={size} />
           ),
+          headerTitle: 'Tailguard',
           title: 'Guard',
         }}
       />

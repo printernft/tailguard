@@ -52,9 +52,13 @@ export const $guards = atom<Record<string, Guard>>(read('guards', {}))
 export const $recents = atom<RecentScan[]>(read('recents', []))
 export const $settings = atom<GuardSettings>({ ...DEFAULT_SETTINGS, ...read('settings', {}) })
 
+// The wallet that signed in with Solana (proved ownership) and when.
+export const $verified = atom<{ address: string; at: number } | null>(read('verified', null))
+
 $guards.listen((v) => storage.set('guards', JSON.stringify(v)))
 $recents.listen((v) => storage.set('recents', JSON.stringify(v)))
 $settings.listen((v) => storage.set('settings', JSON.stringify(v)))
+$verified.listen((v) => storage.set('verified', JSON.stringify(v)))
 
 // The background task runs in a fresh JS context: always re-read before acting.
 export function reloadGuards() {

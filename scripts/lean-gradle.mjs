@@ -14,5 +14,7 @@ set('org.gradle.jvmargs', '-Xmx1536m -XX:MaxMetaspaceSize=512m')
 set('org.gradle.parallel', 'false')
 set('org.gradle.workers.max', '2')
 set('reactNativeArchitectures', abis)
+// R8 minify strips WorkManager's Room database (expo-background-task) and the app crashes on launch.
+set('android.enableMinifyInReleaseBuilds', 'false')
 writeFileSync(file, text)
 console.log(`gradle.properties: lean, ABIs ${abis}`)
