@@ -4,7 +4,7 @@
 
 Built for the Long Tail hackathon (Coingecko API x Superteam), Seeker Mobile Apps track.
 
-**Install:** [download the latest APK](../../releases/latest/download/tailguard.apk) (Seeker, any Android phone, or an emulator with the Solana Mobile Fake Wallet).
+**Install:** [download the latest APK](https://github.com/printernft/tailguard/releases/latest/download/tailguard.apk) (Seeker, any Android phone, or an emulator with the Solana Mobile Fake Wallet).
 
 <!-- Screenshots: add 2 to 4 here before submitting -->
 
