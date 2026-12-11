@@ -2,7 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Image, Linking, Pressable, Text, View } from 'react-native'
 
-import { C, F } from '@/features/brand/theme'
+import { LinearGradient } from 'expo-linear-gradient'
+
+import { C, F, tokenHue } from '@/features/brand/theme'
 import { Label } from '@/features/brand/ui'
 import type { Level } from '@/features/guard/verdict'
 
@@ -71,24 +73,23 @@ export function TokenAvatar({ uri, symbol, size = 40 }: { uri: string | null; sy
       <Image
         onError={() => setFailed(true)}
         source={{ uri }}
-        style={{ backgroundColor: C.surfaceHi, borderRadius: size / 2, height: size, width: size }}
+        style={{ backgroundColor: C.surfaceHi, borderColor: C.hairline, borderRadius: size / 2, borderWidth: 1, height: size, width: size }}
       />
     )
   }
+  const hue = tokenHue(symbol)
   return (
-    <View
-      style={{
-        alignItems: 'center',
-        backgroundColor: C.surfaceHi,
-        borderColor: C.hairlineHi,
-        borderRadius: size / 2,
-        borderWidth: 1,
-        height: size,
-        justifyContent: 'center',
-        width: size,
-      }}
-    >
-      <Text style={{ color: C.muted, fontFamily: F.display, fontSize: size / 3.2 }}>{symbol.slice(0, 3).toUpperCase()}</Text>
+    <View style={{ borderRadius: size / 2, height: size, overflow: 'hidden', width: size }}>
+      <LinearGradient
+        colors={[`hsl(${hue}, 70%, 58%)`, `hsl(${(hue + 40) % 360}, 65%, 32%)`]}
+        end={{ x: 1, y: 1 }}
+        start={{ x: 0, y: 0 }}
+        style={{ alignItems: 'center', flex: 1, justifyContent: 'center' }}
+      >
+        <Text style={{ color: 'rgba(255,255,255,0.95)', fontFamily: F.display, fontSize: size * 0.42, letterSpacing: -0.5 }}>
+          {symbol.replace(/[^A-Za-z0-9]/g, '').slice(0, 1).toUpperCase() || '?'}
+        </Text>
+      </LinearGradient>
     </View>
   )
 }

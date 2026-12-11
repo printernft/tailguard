@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import type { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 
@@ -27,14 +26,14 @@ export function TokenRow({
       onLongPress={onLongPress}
       onPress={onPress}
       style={({ pressed }) => ({
-        backgroundColor: pressed ? C.surfaceHi : C.surface,
+        backgroundColor: pressed ? C.glassHi : C.glass,
         borderColor: C.hairline,
-        borderRadius: 18,
+        borderRadius: 22,
         borderTopColor: C.hairlineHi,
         borderWidth: 1,
         gap: 8,
         paddingHorizontal: 14,
-        paddingVertical: 12,
+        paddingVertical: 13,
       })}
     >
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
@@ -48,7 +47,7 @@ export function TokenRow({
           </Text>
         </View>
         {right}
-        {onPress ? <Ionicons color={C.faint} name="chevron-forward" size={16} /> : null}
+        
       </View>
       {footer}
     </Pressable>

@@ -74,6 +74,7 @@
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
-    }
+    },
+    "version": "1.0.0"
   }
 }

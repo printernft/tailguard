@@ -12,6 +12,7 @@ import { C, F } from '@/features/brand/theme'
 import { Body, Btn, Display, Label, Segments, Surface } from '@/features/brand/ui'
 import type { Holding } from '@/features/guard/api'
 import { runGuardCheck, setupGuardAlerts } from '@/features/guard/monitor'
+import { TailguardMark } from '@/features/brand/mark'
 import { TokenRow } from '@/features/guard/rows'
 import { BrandHeader, Screen } from '@/features/guard/screen'
 import { $guards, $settings, $verified, addGuard, removeGuard, setSettings, type Guard } from '@/features/guard/store'
@@ -43,6 +44,7 @@ export default function GuardScreen() {
   const [connecting, setConnecting] = useState(false)
   const guardList = Object.values(guards).sort((a, b) => b.addedAt - a.addedAt)
   const isVerified = Boolean(wallet.account && verified?.address === String(wallet.account.address))
+  const lastChecked = guardList.reduce<number | null>((m, g) => (g.lastCheckedAt && (!m || g.lastCheckedAt > m) ? g.lastCheckedAt : m), null)
 
   useFocusEffect(
     useCallback(() => {
@@ -101,47 +103,60 @@ export default function GuardScreen() {
     <Screen>
       <BrandHeader />
 
-      <View style={{ gap: 10, paddingTop: 6 }}>
-        <Display style={{ fontSize: 40, lineHeight: 44 }}>Guard what{'\n'}you hold.</Display>
-        <Body>Tailguard watches your tokens and buzzes your phone the moment liquidity is pulled or the price caves.</Body>
-      </View>
+      <Display style={{ fontSize: 34, lineHeight: 38, marginTop: 4 }}>
+        Guard what{'\n'}you <Text style={{ color: C.lime }}>hold.</Text>
+      </Display>
 
-      {wallet.account ? (
-        <AccountCard address={wallet.account.address} isSeeker={isSeeker} label={wallet.account.label} onDisconnect={() => void wallet.disconnect()} />
-      ) : (
-        <Btn icon={<Ionicons color={C.limeInk} name="wallet" size={18} />} loading={connecting} onPress={() => void connect()}>
-          Connect wallet
-        </Btn>
-      )}
+      <StatusPanel
+        checking={check.isPending}
+        count={guardList.length}
+        lastChecked={lastChecked}
+        limit={limit}
+        liquidityDropPct={settings.liquidityDropPct}
+        onCheck={() => check.mutate()}
+        priceDropPct={settings.priceDropPct}
+      />
 
-      {wallet.account ? <VerifyWallet isVerified={isVerified} verifiedAt={verified?.at ?? null} /> : null}
-
-      {alertsOn === false ? (
+      {alertsOn === false && guardList.length ? (
         <Pressable onPress={() => void setupGuardAlerts().then(setAlertsOn)}>
           <Surface tint={C.caution}>
             <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
               <Ionicons color={C.caution} name="notifications-off" size={20} />
-              <Body style={{ color: C.text, flex: 1 }}>Alerts are off. Tap to allow notifications.</Body>
+              <Body style={{ color: C.text, flex: 1 }}>Alerts are off, so Tailguard cannot buzz you. Tap to turn them on.</Body>
             </View>
           </Surface>
         </Pressable>
       ) : null}
 
-      <View style={{ gap: 10 }}>
-        <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Label>{`Guarding  ${guardList.length}${Number.isFinite(limit) ? ` / ${limit}` : ''}`}</Label>
-          {guardList.length ? (
-            <Pressable disabled={check.isPending} hitSlop={10} onPress={() => check.mutate()}>
-              <Text style={{ color: C.lime, fontFamily: F.display, fontSize: 13.5 }}>{check.isPending ? 'Checking' : 'Check now'}</Text>
-            </Pressable>
-          ) : null}
+      {guardList.length ? (
+        <View style={{ gap: 10 }}>
+          <Label>Guarding</Label>
+          {guardList.map((g) => (
+            <GuardRow g={g} key={g.address} />
+          ))}
+          <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 11.5, paddingHorizontal: 6 }}>Hold a token to stop guarding it.</Text>
         </View>
-        {guardList.length === 0 ? (
-          <Body>Nothing guarded yet. Guard a token from its check, or guard everything in your wallet below.</Body>
-        ) : (
-          guardList.map((g) => <GuardRow g={g} key={g.address} />)
-        )}
-      </View>
+      ) : null}
+
+      {wallet.account ? (
+        <>
+          <AccountCard address={wallet.account.address} isSeeker={isSeeker} label={wallet.account.label} onDisconnect={() => void wallet.disconnect()} />
+          <VerifyWallet isVerified={isVerified} verifiedAt={verified?.at ?? null} />
+        </>
+      ) : (
+        <Surface tint={C.lime}>
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+            <Ionicons color={C.lime} name="wallet" size={16} />
+            <Label style={{ color: C.lime }}>Your wallet</Label>
+          </View>
+          <Body style={{ color: C.text }}>
+            Connect over Mobile Wallet Adapter to see what you hold, guard all of it in one tap, and sell from an alert.
+          </Body>
+          <Btn icon={<Ionicons color={C.limeInk} name="link" size={18} />} loading={connecting} onPress={() => void connect()}>
+            Connect wallet
+          </Btn>
+        </Surface>
+      )}
 
       {wallet.account ? (
         <View style={{ gap: 10 }}>
@@ -307,5 +322,90 @@ function VerifyWallet({ isVerified, verifiedAt }: { isVerified: boolean; verifie
         Sign in with Solana
       </Btn>
     </Surface>
+  )
+}
+
+function ago(ts: number | null) {
+  if (!ts) return 'not yet'
+  const s = Math.max(0, Math.round((Date.now() - ts) / 1000))
+  if (s < 60) return `${s}s ago`
+  const m = Math.round(s / 60)
+  return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`
+}
+
+// What Tailguard is doing for you right now.
+function StatusPanel({
+  count,
+  limit,
+  lastChecked,
+  liquidityDropPct,
+  priceDropPct,
+  checking,
+  onCheck,
+}: {
+  count: number
+  limit: number
+  lastChecked: number | null
+  liquidityDropPct: number
+  priceDropPct: number
+  checking: boolean
+  onCheck: () => void
+}) {
+  const on = count > 0
+  return (
+    <Surface tint={on ? C.lime : undefined}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+        <View style={{ backgroundColor: on ? C.lime : C.faint, borderRadius: 5, height: 9, width: 9 }} />
+        <Label style={{ color: on ? C.lime : C.faint, flex: 1 }}>{on ? 'Watching' : 'Idle'}</Label>
+        {on ? <Text style={{ color: C.muted, fontFamily: F.body, fontSize: 12 }}>Checked {ago(lastChecked)}</Text> : null}
+      </View>
+      {on ? (
+        <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10 }}>
+          <Text style={{ color: C.text, fontFamily: F.display, fontSize: 54, letterSpacing: -2, lineHeight: 58 }}>{count}</Text>
+          <Text style={{ color: C.muted, fontFamily: F.displayMed, fontSize: 15 }}>
+            {count === 1 ? 'token' : 'tokens'} guarded{Number.isFinite(limit) ? ` of ${limit}` : ''}
+          </Text>
+        </View>
+      ) : (
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 16, paddingVertical: 4 }}>
+          <TailguardMark color={C.faint} size={50} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text style={{ color: C.text, fontFamily: F.display, fontSize: 18 }}>Nothing guarded yet</Text>
+            <Body style={{ fontSize: 13.5, lineHeight: 19 }}>Check a token and tap Guard, or connect your wallet and guard all of it.</Body>
+          </View>
+        </View>
+      )}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Chip icon="water" text={`Liquidity -${liquidityDropPct}%`} />
+        <Chip icon="trending-down" text={`Price -${priceDropPct}%`} />
+        <Chip icon="time" text="Every minute open, ~15 min closed" />
+      </View>
+      {on ? (
+        <Btn compact icon={<Ionicons color={C.text} name="refresh" size={16} />} kind="ghost" loading={checking} onPress={onCheck}>
+          Check all now
+        </Btn>
+      ) : null}
+    </Surface>
+  )
+}
+
+function Chip({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        backgroundColor: 'rgba(0,0,0,0.3)',
+        borderColor: C.hairline,
+        borderRadius: 999,
+        borderWidth: 1,
+        flexDirection: 'row',
+        gap: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+      }}
+    >
+      <Ionicons color={C.muted} name={icon} size={12} />
+      <Text style={{ color: C.text, fontFamily: F.displayMed, fontSize: 12 }}>{text}</Text>
+    </View>
   )
 }

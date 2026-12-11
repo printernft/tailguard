@@ -18,7 +18,7 @@ import { Uniwind } from 'uniwind'
 import { C } from '@/features/brand/theme'
 import { AppProviders } from '@/features/core/data-access/app-providers'
 import { extractAddress } from '@/features/guard/api'
-import { runGuardCheck, setupGuardAlerts } from '@/features/guard/monitor'
+import { prepareGuardAlerts, runGuardCheck } from '@/features/guard/monitor'
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined)
 Uniwind.setTheme('dark')
@@ -64,7 +64,7 @@ function ShareRouter() {
 // Android's background scheduler covers the rest (about every 15 minutes).
 function GuardRuntime() {
   useEffect(() => {
-    void setupGuardAlerts().catch(() => undefined)
+    void prepareGuardAlerts().catch(() => undefined)
 
     const open = (response: Notifications.NotificationResponse | null) => {
       const address = response?.notification.request.content.data?.address

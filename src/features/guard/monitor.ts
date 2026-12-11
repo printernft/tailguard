@@ -101,6 +101,21 @@ Notifications.setNotificationHandler({
   }),
 })
 
+// On launch: make the channel and keep background checks registered, but never prompt.
+export async function prepareGuardAlerts(): Promise<void> {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(ALERT_CHANNEL, {
+      importance: AndroidImportance.HIGH,
+      name: 'Guard alerts',
+      vibrationPattern: [0, 250, 150, 250],
+    })
+  }
+  if (!(await TaskManager.isTaskRegisteredAsync(GUARD_TASK))) {
+    await BackgroundTask.registerTaskAsync(GUARD_TASK, { minimumInterval: 15 })
+  }
+}
+
+// When the reason is obvious (the first guard, or the alerts-off banner): ask for notifications.
 export async function setupGuardAlerts(): Promise<boolean> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(ALERT_CHANNEL, {

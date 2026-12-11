@@ -1,19 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useStore } from '@nanostores/react'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
 import * as Haptics from 'expo-haptics'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { Text, TextInput, View } from 'react-native'
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 
 import { C, F } from '@/features/brand/theme'
 import { Body, Btn, Display, Label, Surface } from '@/features/brand/ui'
-import { extractAddress, getTrending } from '@/features/guard/api'
+import { extractAddress, getTokenReport, getTrending } from '@/features/guard/api'
 import { TokenRow } from '@/features/guard/rows'
-import { $recents } from '@/features/guard/store'
 import { BrandHeader, Screen } from '@/features/guard/screen'
-import { Change, CoingeckoAttribution, LevelPill, shortAddress } from '@/features/guard/ui'
+import { $guards, $recents } from '@/features/guard/store'
+import { Change, CoingeckoAttribution, LEVEL_COLOR, LevelPill, shortAddress, TokenAvatar } from '@/features/guard/ui'
 import { usd } from '@/features/guard/verdict'
 
 function openToken(address: string) {
@@ -35,7 +35,14 @@ export default function CheckScreen() {
   const [note, setNote] = useState<string | null>(null)
   const [clip, setClip] = useState<{ address: string; source: string | null } | null>(null)
   const recents = useStore($recents)
+  const guards = useStore($guards)
+  const guardCount = Object.keys(guards).length
   const trending = useQuery({ queryFn: getTrending, queryKey: ['trending'], staleTime: 60_000 })
+  const top = (trending.data ?? []).slice(0, 7)
+  // Tailguard's own read on what is trending: the product working before you paste anything.
+  const reads = useQueries({
+    queries: top.map((t) => ({ queryFn: () => getTokenReport(t.address), queryKey: ['report', t.address], staleTime: 5 * 60_000 })),
+  })
 
   // Copied a contract in Telegram or X? It is waiting here when you switch over.
   useFocusEffect(
@@ -49,95 +56,86 @@ export default function CheckScreen() {
     }, []),
   )
 
-  const pasteAndCheck = async () => {
+  const go = (address: string) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined)
+    setText('')
+    setNote(null)
+    openToken(address)
+  }
+
+  const paste = async () => {
     const s = await Clipboard.getStringAsync().catch(() => '')
     const address = extractAddress(s)
-    if (address) {
-      void Haptics.selectionAsync().catch(() => undefined)
-      openToken(address)
-    } else {
-      setNote('No contract on your clipboard. Copy one, or type it below.')
-    }
+    if (address) go(address)
+    else setNote('Nothing to check on your clipboard yet. Copy a contract or a token link first.')
   }
 
   const submit = () => {
     const address = extractAddress(text)
-    if (!address) {
-      setNote('That is not a Solana contract or token link.')
-      return
-    }
-    setNote(null)
-    setText('')
-    openToken(address)
+    if (address) go(address)
+    else setNote('That is not a Solana contract or token link.')
   }
 
   return (
     <Screen>
-      <BrandHeader />
+      <BrandHeader
+        right={
+          guardCount ? (
+            <Pressable
+              onPress={() => router.navigate('/guard')}
+              style={{
+                alignItems: 'center',
+                backgroundColor: C.limeSoft,
+                borderColor: `${C.lime}40`,
+                borderRadius: 999,
+                borderWidth: 1,
+                flexDirection: 'row',
+                gap: 6,
+                paddingHorizontal: 11,
+                paddingVertical: 6,
+              }}
+            >
+              <View style={{ backgroundColor: C.lime, borderRadius: 4, height: 7, width: 7 }} />
+              <Text style={{ color: C.lime, fontFamily: F.display, fontSize: 12.5 }}>{guardCount} guarded</Text>
+            </Pressable>
+          ) : null
+        }
+      />
 
-      <View style={{ gap: 10, paddingTop: 6 }}>
-        <Display style={{ fontSize: 40, lineHeight: 44 }}>Check before{'\n'}you buy.</Display>
-        <Body>Any Solana contract or token link. Tailguard reads the contract, pools and holders in seconds.</Body>
-      </View>
+      <Display style={{ fontSize: 34, lineHeight: 38, marginTop: 4 }}>
+        What are you{'\n'}about to <Text style={{ color: C.lime }}>buy?</Text>
+      </Display>
 
-      <Surface tint={C.lime}>
-        {clip ? (
-          <>
-            <Label style={{ color: C.lime }}>On your clipboard</Label>
-            <Text style={{ color: C.text, fontFamily: F.display, fontSize: 26, letterSpacing: -0.5 }}>
-              {shortAddress(clip.address)}
-            </Text>
-            <Body style={{ marginTop: -6 }}>From a {clip.source}. One tap to read it.</Body>
-            <Btn icon={<Ionicons color={C.limeInk} name="scan" size={18} />} onPress={() => openToken(clip.address)}>
-              Check this token
+      {clip ? (
+        <Pressable onPress={() => go(clip.address)}>
+          <Surface tint={C.lime}>
+            <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+              <Ionicons color={C.lime} name="clipboard" size={15} />
+              <Label style={{ color: C.lime, flex: 1 }}>{`Copied ${clip.source ?? ''}`}</Label>
+            </View>
+            <Text style={{ color: C.text, fontFamily: F.display, fontSize: 30, letterSpacing: -0.8 }}>{shortAddress(clip.address)}</Text>
+            <Btn icon={<Ionicons color={C.limeInk} name="scan" size={18} />} onPress={() => go(clip.address)}>
+              Check it now
             </Btn>
-          </>
-        ) : (
-          <>
-            <Label style={{ color: C.lime }}>Paste to check</Label>
-            <Body style={{ color: C.text }}>Copy a contract or a pump.fun, Dexscreener, Jupiter or X link, then tap once.</Body>
-            <Btn icon={<Ionicons color={C.limeInk} name="clipboard" size={18} />} onPress={() => void pasteAndCheck()}>
-              Paste and check
-            </Btn>
-          </>
-        )}
-      </Surface>
+          </Surface>
+        </Pressable>
+      ) : null}
 
-      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12, paddingHorizontal: 4 }}>
+      <View style={{ gap: 10 }}>
         <View
           style={{
             alignItems: 'center',
-            backgroundColor: C.surface,
+            backgroundColor: 'rgba(0,0,0,0.35)',
             borderColor: C.hairlineHi,
-            borderRadius: 12,
-            borderWidth: 1,
-            height: 40,
-            justifyContent: 'center',
-            width: 40,
-          }}
-        >
-          <Ionicons color={C.lime} name="share-outline" size={19} />
-        </View>
-        <Body style={{ flex: 1, fontSize: 13.5, lineHeight: 19 }}>
-          Or share it. In Telegram, X or your browser, tap <Text style={{ color: C.text, fontFamily: F.display }}>Share</Text> on a
-          token link and pick <Text style={{ color: C.text, fontFamily: F.display }}>Tailguard</Text>.
-        </Body>
-      </View>
-
-      <View style={{ gap: 8 }}>
-        <View
-          style={{
-            alignItems: 'center',
-            backgroundColor: C.ink2,
-            borderColor: C.hairline,
-            borderRadius: 16,
+            borderRadius: 22,
             borderWidth: 1,
             flexDirection: 'row',
             gap: 10,
-            paddingHorizontal: 14,
+            paddingLeft: 18,
+            paddingRight: 7,
+            paddingVertical: 7,
           }}
         >
-          <Ionicons color={C.faint} name="search" size={17} />
           <TextInput
             autoCapitalize="none"
             autoCorrect={false}
@@ -146,52 +144,81 @@ export default function CheckScreen() {
               setNote(null)
             }}
             onSubmitEditing={submit}
-            placeholder="Or type a contract address"
+            placeholder="Contract or token link"
             placeholderTextColor={C.faint}
-            returnKeyType="search"
+            returnKeyType="go"
             selectionColor={C.lime}
-            style={{ color: C.text, flex: 1, fontFamily: F.body, fontSize: 15, paddingVertical: 14 }}
+            style={{ color: C.text, flex: 1, fontFamily: F.body, fontSize: 16, paddingVertical: 10 }}
             value={text}
           />
+          <Btn
+            compact
+            icon={<Ionicons color={C.limeInk} name={text.trim() ? 'arrow-forward' : 'clipboard'} size={16} />}
+            onPress={() => (text.trim() ? submit() : void paste())}
+          >
+            {text.trim() ? 'Check' : 'Paste'}
+          </Btn>
         </View>
-        {note ? <Text style={{ color: C.caution, fontFamily: F.body, fontSize: 13 }}>{note}</Text> : null}
+        {note ? <Text style={{ color: C.caution, fontFamily: F.body, fontSize: 13, paddingHorizontal: 6 }}>{note}</Text> : null}
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, paddingHorizontal: 6 }}>
+          <Ionicons color={C.muted} name="share-social" size={14} />
+          <Text style={{ color: C.muted, flex: 1, fontFamily: F.body, fontSize: 13 }}>
+            Or tap <Text style={{ color: C.text, fontFamily: F.displayMed }}>Share</Text> on any token link in Telegram, X or your
+            browser and pick Tailguard.
+          </Text>
+        </View>
       </View>
 
       {recents.length ? (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 12 }}>
           <Label>Your checks</Label>
-          {recents.slice(0, 6).map((r) => (
-            <TokenRow
-              imageUrl={r.imageUrl}
-              key={r.address}
-              name={r.name}
-              onPress={() => openToken(r.address)}
-              right={<LevelPill level={r.level} />}
-              symbol={r.symbol}
-            />
-          ))}
+          <ScrollView contentContainerStyle={{ gap: 10, paddingRight: 20 }} horizontal showsHorizontalScrollIndicator={false} style={{ marginRight: -20 }}>
+            {recents.slice(0, 10).map((r) => (
+              <Pressable key={r.address} onPress={() => openToken(r.address)}>
+                <Surface padded={false} radius={22} style={{ width: 138 }}>
+                  <View style={{ backgroundColor: LEVEL_COLOR[r.level], height: 3 }} />
+                  <View style={{ gap: 10, padding: 14 }}>
+                    <TokenAvatar size={34} symbol={r.symbol} uri={r.imageUrl} />
+                    <Text numberOfLines={1} style={{ color: C.text, fontFamily: F.display, fontSize: 15.5 }}>
+                      {r.symbol}
+                    </Text>
+                    <LevelPill level={r.level} />
+                  </View>
+                </Surface>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
       ) : null}
 
-      <View style={{ gap: 10 }}>
-        <Label>Trending on Solana this hour</Label>
-        {trending.isLoading ? <Body>Loading...</Body> : null}
+      <View style={{ gap: 12 }}>
+        <View style={{ alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Label>Trending this hour</Label>
+          <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 11.5 }}>Tailguard&apos;s read</Text>
+        </View>
+        {trending.isLoading ? <Body>Reading the market</Body> : null}
         {trending.error ? <Body style={{ color: C.danger }}>{(trending.error as Error).message}</Body> : null}
-        {(trending.data ?? []).slice(0, 8).map((t) => (
-          <TokenRow
-            imageUrl={t.imageUrl}
-            key={t.address}
-            name={`Pool ${usd(t.liquidityUsd)}`}
-            onPress={() => openToken(t.address)}
-            right={
-              <View style={{ alignItems: 'flex-end' }}>
-                <Change value={t.change1h} size={14} />
-                <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 11 }}>1h</Text>
-              </View>
-            }
-            symbol={t.symbol}
-          />
-        ))}
+        {top.map((t, i) => {
+          const read = reads[i]?.data
+          return (
+            <TokenRow
+              imageUrl={t.imageUrl}
+              key={t.address}
+              name={`Pool ${usd(t.liquidityUsd)}`}
+              onPress={() => openToken(t.address)}
+              right={
+                <View style={{ alignItems: 'flex-end', gap: 5 }}>
+                  {read ? <LevelPill level={read.verdict.level} /> : <View style={{ height: 22 }} />}
+                  <View style={{ alignItems: 'center', flexDirection: 'row', gap: 4 }}>
+                    <Change size={12} value={t.change1h} />
+                    <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 11 }}>1h</Text>
+                  </View>
+                </View>
+              }
+              symbol={t.symbol}
+            />
+          )
+        })}
       </View>
 
       <CoingeckoAttribution />

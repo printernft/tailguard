@@ -1,20 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Tabs } from 'expo-router/js-tabs'
 
-import { C, F } from '@/features/brand/theme'
+import { TabBar } from '@/features/brand/tab-bar'
+import { C } from '@/features/brand/theme'
 
 export default function TabsLayout() {
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor: C.ink },
-        tabBarActiveTintColor: C.lime,
-        tabBarHideOnKeyboard: true,
-        tabBarInactiveTintColor: C.faint,
-        tabBarLabelStyle: { fontFamily: F.displayMed, fontSize: 11.5, letterSpacing: 0.2 },
-        tabBarStyle: { backgroundColor: C.ink, borderTopColor: C.hairline, height: 64, paddingTop: 6 },
-      }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.ink } }}
+      tabBar={(props) => <TabBar {...props} />}
     >
       <Tabs.Screen
         name="index"

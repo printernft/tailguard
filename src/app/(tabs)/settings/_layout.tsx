@@ -16,6 +16,7 @@ export default function SettingsLayout() {
       <Stack.Screen
         name="index"
         options={{
+          headerShown: false,
           headerTitle: () => (
             <ShellUiHeaderTitle
               foregroundColor={foregroundColor}

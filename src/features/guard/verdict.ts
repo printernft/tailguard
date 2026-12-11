@@ -161,7 +161,9 @@ export function buildVerdict({ info, token, pools = [], now = Date.now() }: Verd
 
   // Age and flow
   if (poolAgeHours !== null && poolAgeHours < 24) {
-    add('caution', 'Brand new', `The oldest pool is ${poolAgeHours < 1 ? `${Math.max(1, Math.round(poolAgeHours * 60))} minutes` : `${Math.round(poolAgeHours)} hours`} old.`)
+    const mins = Math.max(1, Math.round(poolAgeHours * 60))
+    const hrs = Math.round(poolAgeHours)
+    add('caution', 'Brand new', `The oldest pool is ${poolAgeHours < 1 ? `${mins} minute${mins === 1 ? '' : 's'}` : `${hrs} hour${hrs === 1 ? '' : 's'}`} old.`)
   }
   if (h1 !== null && h1 <= -30) {
     add('danger', 'Dumping right now', `Down ${Math.abs(h1).toFixed(0)}% in the last hour.`)
@@ -187,7 +189,7 @@ export function buildVerdict({ info, token, pools = [], now = Date.now() }: Verd
   }
 
   const headline =
-    level === 'danger' ? 'Walk away or size tiny' : level === 'caution' ? 'Careful: read the flags' : 'No red flags found'
+    level === 'danger' ? 'Walk away or size tiny' : level === 'caution' ? 'Buy small, watch closely' : 'No red flags found'
 
   const order: Record<Level, number> = { danger: 0, caution: 1, clear: 2 }
   findings.sort((a, b) => order[a.level] - order[b.level])

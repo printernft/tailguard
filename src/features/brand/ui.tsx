@@ -6,45 +6,45 @@ import { C, F } from '@/features/brand/theme'
 
 // Text styles
 export function Display({ style, ...p }: TextProps) {
-  return <Text {...p} style={[{ color: C.text, fontFamily: F.display, fontSize: 34, letterSpacing: -0.8, lineHeight: 38 }, style]} />
+  return <Text {...p} style={[{ color: C.text, fontFamily: F.display, fontSize: 32, letterSpacing: -1, lineHeight: 36 }, style]} />
 }
 export function Title({ style, ...p }: TextProps) {
-  return <Text {...p} style={[{ color: C.text, fontFamily: F.display, fontSize: 20, letterSpacing: -0.3 }, style]} />
+  return <Text {...p} style={[{ color: C.text, fontFamily: F.display, fontSize: 19, letterSpacing: -0.3 }, style]} />
 }
 export function Body({ style, ...p }: TextProps) {
-  return <Text {...p} style={[{ color: C.muted, fontFamily: F.body, fontSize: 15, lineHeight: 21 }, style]} />
+  return <Text {...p} style={[{ color: C.muted, fontFamily: F.body, fontSize: 14.5, lineHeight: 21 }, style]} />
 }
 export function Label({ style, ...p }: TextProps) {
   return (
     <Text
       {...p}
-      style={[{ color: C.faint, fontFamily: F.displayMed, fontSize: 11.5, letterSpacing: 1.4, textTransform: 'uppercase' }, style]}
+      style={[{ color: C.faint, fontFamily: F.displayMed, fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase' }, style]}
     />
   )
 }
-export function Num({ style, ...p }: TextProps) {
-  return <Text {...p} style={[{ color: C.text, fontFamily: F.display, fontSize: 22, letterSpacing: -0.4 }, style]} />
-}
 
-// A surface with depth: a soft top-down gradient and a brighter hairline along the top edge.
+// Glass: a translucent pane over the ambient ground, a lit top edge and a soft inner sheen.
 export function Surface({
   children,
   style,
   tint,
   padded = true,
+  radius = 26,
 }: {
   children: ReactNode
   style?: ViewStyle
   tint?: string
   padded?: boolean
+  radius?: number
 }) {
   return (
     <View
       style={[
         {
-          borderColor: tint ? `${tint}55` : C.hairline,
-          borderRadius: 22,
-          borderTopColor: tint ? `${tint}88` : C.hairlineHi,
+          backgroundColor: tint ? `${tint}10` : C.glass,
+          borderColor: tint ? `${tint}38` : C.hairline,
+          borderRadius: radius,
+          borderTopColor: tint ? `${tint}70` : C.hairlineHi,
           borderWidth: 1,
           overflow: 'hidden',
         },
@@ -52,12 +52,13 @@ export function Surface({
       ]}
     >
       <LinearGradient
-        colors={tint ? [`${tint}26`, `${tint}0A`] : [C.surfaceHi, C.surface]}
-        end={{ x: 0.5, y: 1 }}
+        colors={tint ? [`${tint}22`, `${tint}00`] : ['rgba(255,255,255,0.07)', 'rgba(255,255,255,0)']}
+        end={{ x: 0.5, y: 0.6 }}
+        pointerEvents="none"
         start={{ x: 0.5, y: 0 }}
         style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}
       />
-      <View style={padded ? { gap: 12, padding: 18 } : undefined}>{children}</View>
+      <View style={padded ? { gap: 12, padding: 20 } : undefined}>{children}</View>
     </View>
   )
 }
@@ -72,6 +73,7 @@ export function Btn({
   loading,
   icon,
   style,
+  compact,
 }: {
   children: string
   onPress?: () => void
@@ -80,8 +82,9 @@ export function Btn({
   loading?: boolean
   icon?: ReactNode
   style?: ViewStyle
+  compact?: boolean
 }) {
-  const bg = kind === 'primary' ? C.lime : kind === 'danger' ? C.danger : 'transparent'
+  const bg = kind === 'primary' ? C.lime : kind === 'danger' ? C.danger : C.glassHi
   const fg = kind === 'primary' ? C.limeInk : kind === 'danger' ? '#fff' : C.text
   return (
     <Pressable
@@ -92,22 +95,32 @@ export function Btn({
         {
           alignItems: 'center',
           backgroundColor: bg,
-          borderColor: kind === 'ghost' ? C.hairlineHi : bg,
-          borderRadius: 16,
-          borderWidth: 1,
+          borderColor: kind === 'ghost' ? C.hairlineHi : 'rgba(255,255,255,0.25)',
+          borderRadius: 18,
+          borderWidth: kind === 'ghost' ? 1 : 0,
           flexDirection: 'row',
           gap: 10,
           justifyContent: 'center',
-          opacity: disabled ? 0.4 : 1,
-          paddingHorizontal: 18,
-          paddingVertical: 15,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
+          opacity: disabled ? 0.4 : pressed ? 0.88 : 1,
+          overflow: 'hidden',
+          paddingHorizontal: compact ? 16 : 20,
+          paddingVertical: compact ? 11 : 16,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
         },
         style,
       ]}
     >
+      {kind !== 'ghost' ? (
+        <LinearGradient
+          colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']}
+          end={{ x: 0.5, y: 0.55 }}
+          pointerEvents="none"
+          start={{ x: 0.5, y: 0 }}
+          style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}
+        />
+      ) : null}
       {loading ? <ActivityIndicator color={fg} /> : icon}
-      <Text style={{ color: fg, fontFamily: F.display, fontSize: 16, letterSpacing: -0.2 }}>{children}</Text>
+      <Text style={{ color: fg, fontFamily: F.display, fontSize: compact ? 14.5 : 16, letterSpacing: -0.2 }}>{children}</Text>
     </Pressable>
   )
 }
@@ -127,19 +140,44 @@ export function Segments<T extends string | number>({
   color?: string
 }) {
   return (
-    <View style={{ backgroundColor: C.ink2, borderColor: C.hairline, borderRadius: 14, borderWidth: 1, flexDirection: 'row', padding: 4 }}>
+    <View
+      style={{
+        backgroundColor: 'rgba(0,0,0,0.35)',
+        borderColor: C.hairline,
+        borderRadius: 16,
+        borderWidth: 1,
+        flexDirection: 'row',
+        gap: 4,
+        padding: 4,
+      }}
+    >
       {options.map((o) => {
         const on = o === value
         return (
           <Pressable
             key={String(o)}
             onPress={() => onPick(o)}
-            style={{ alignItems: 'center', backgroundColor: on ? color : 'transparent', borderRadius: 10, flex: 1, paddingVertical: 10 }}
+            style={{ alignItems: 'center', backgroundColor: on ? color : 'transparent', borderRadius: 12, flex: 1, paddingVertical: 11 }}
           >
-            <Text style={{ color: on ? C.limeInk : C.muted, fontFamily: F.display, fontSize: 14.5 }}>{format(o)}</Text>
+            <Text style={{ color: on ? (color === C.lime ? C.limeInk : '#fff') : C.muted, fontFamily: F.display, fontSize: 14.5 }}>
+              {format(o)}
+            </Text>
           </Pressable>
         )
       })}
+    </View>
+  )
+}
+
+// A thin bar with a filled share (holder concentration, sellable vs pool).
+export function Meter({ value, color, height = 8, marker }: { value: number; color: string; height?: number; marker?: number }) {
+  const v = Math.max(0, Math.min(1, value))
+  return (
+    <View style={{ backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: height, height, overflow: 'hidden' }}>
+      <View style={{ backgroundColor: color, borderRadius: height, height, width: `${Math.max(v * 100, v > 0 ? 1.5 : 0)}%` }} />
+      {marker !== undefined ? (
+        <View style={{ backgroundColor: C.text, bottom: 0, left: `${Math.min(99, marker * 100)}%`, position: 'absolute', top: 0, width: 2 }} />
+      ) : null}
     </View>
   )
 }
