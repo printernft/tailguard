@@ -66,13 +66,16 @@ export function CoingeckoAttribution() {
   )
 }
 
+// The logo CDN behind many Coingecko onchain images answers 403 to Android's default (okhttp) user agent.
+const LOGO_HEADERS = { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' }
+
 export function TokenAvatar({ uri, symbol, size = 40 }: { uri: string | null; symbol: string; size?: number }) {
   const [failed, setFailed] = useState(false)
   if (uri && !failed) {
     return (
       <Image
         onError={() => setFailed(true)}
-        source={{ uri }}
+        source={{ headers: LOGO_HEADERS, uri }}
         style={{ backgroundColor: C.surfaceHi, borderColor: C.hairline, borderRadius: size / 2, borderWidth: 1, height: size, width: size }}
       />
     )

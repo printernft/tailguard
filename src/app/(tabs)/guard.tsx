@@ -73,7 +73,7 @@ export default function GuardScreen() {
       address: h.address,
       baselineLiquidityUsd: h.liquidityUsd,
       baselinePriceUsd: h.priceUsd,
-      imageUrl: null,
+      imageUrl: h.imageUrl,
       level: null,
       name: h.name,
       symbol: h.symbol,
@@ -100,7 +100,7 @@ export default function GuardScreen() {
   }
 
   return (
-    <Screen>
+    <Screen onRefresh={() => Promise.all([runGuardCheck().catch(() => undefined), holdings.refetch()])}>
       <BrandHeader />
 
       <Display style={{ fontSize: 34, lineHeight: 38, marginTop: 4 }}>
@@ -173,7 +173,7 @@ export default function GuardScreen() {
           {holdings.data && holdings.data.holdings.length === 0 ? <Body>No tokens in this wallet yet.</Body> : null}
           {(holdings.data?.holdings ?? []).slice(0, 15).map((h) => (
             <TokenRow
-              imageUrl={null}
+              imageUrl={h.imageUrl}
               key={h.address}
               name={`${usd(h.valueUsd, 2)}  |  pools ${usd(h.liquidityUsd)}`}
               onPress={h.native ? undefined : () => openToken(h.address)}

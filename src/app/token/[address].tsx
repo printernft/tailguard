@@ -6,6 +6,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
 import { useEffect, useState } from 'react'
 import { Alert, Animated, Easing, Linking, Text, View } from 'react-native'
+import Reanimated, { FadeIn, FadeInLeft, ZoomIn } from 'react-native-reanimated'
 
 import { TailguardMark } from '@/features/brand/mark'
 import { C, F } from '@/features/brand/theme'
@@ -126,17 +127,23 @@ function Report({ r, fromAlert }: { r: TokenReport; fromAlert: boolean }) {
 
       {/* Verdict */}
       <View style={{ gap: 14 }}>
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
+        <Reanimated.View entering={ZoomIn.duration(320)} style={{ alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 10 }}>
           <View style={{ backgroundColor: color, borderRadius: 6, height: 12, width: 12 }} />
           <Text style={{ color, fontFamily: F.display, fontSize: 15, letterSpacing: 2.4 }}>{LEVEL_LABEL[v.level].toUpperCase()}</Text>
-        </View>
-        <Text style={{ color: C.text, fontFamily: F.display, fontSize: 36, letterSpacing: -1.2, lineHeight: 40 }}>{v.headline}</Text>
+        </Reanimated.View>
+        <Reanimated.Text
+          entering={FadeIn.delay(90).duration(380)}
+          style={{ color: C.text, fontFamily: F.display, fontSize: 36, letterSpacing: -1.2, lineHeight: 40 }}
+        >
+          {v.headline}
+        </Reanimated.Text>
         <RiskSteps level={v.level} />
       </View>
 
       <Surface padded={false}>
         {v.findings.map((f, i) => (
-          <View
+          <Reanimated.View
+            entering={FadeInLeft.delay(380 + i * 90).duration(320)}
             key={f.title}
             style={{
               alignItems: 'center',
@@ -153,7 +160,7 @@ function Report({ r, fromAlert }: { r: TokenReport; fromAlert: boolean }) {
               <Text style={{ color: C.text, fontFamily: F.display, fontSize: 15.5 }}>{f.title}</Text>
               <Body style={{ fontSize: 13.5, lineHeight: 19 }}>{f.detail}</Body>
             </View>
-          </View>
+          </Reanimated.View>
         ))}
       </Surface>
 
@@ -174,6 +181,7 @@ function Report({ r, fromAlert }: { r: TokenReport; fromAlert: boolean }) {
               <>
                 <Meter
                   color={v.top10Pct > 70 ? C.danger : v.top10Pct > 45 ? C.caution : C.clear}
+                  delay={200}
                   value={v.top10Pct / 100}
                 />
                 <Text style={{ color: C.muted, fontFamily: F.body, fontSize: 12.5 }}>Top 10 wallets hold {v.top10Pct.toFixed(0)}%</Text>
@@ -256,7 +264,7 @@ function ExitLadder({ r }: { r: TokenReport }) {
               </Text>
               <Text style={{ color: tone, fontFamily: F.display, fontSize: 14 }}>{impact !== null ? `${impact.toFixed(1)}%` : ''}</Text>
             </View>
-            <Meter color={tone} height={6} value={impact !== null ? Math.min(1, impact / 20) : 0} />
+            <Meter color={tone} delay={i * 120} height={6} value={impact !== null ? Math.min(1, impact / 20) : 0} />
           </View>
         )
       })}
@@ -295,6 +303,7 @@ function ExitCard({
   const [pct, setPct] = useState(100)
   const exit = useExitToUsdc()
   const connected = Boolean(useMobileWallet().account)
+  const alert = useStore($guards)[r.address]?.lastAlert ?? null
   const raw = held ? ((BigInt(held.balanceRaw) * BigInt(pct)) / 100n).toString() : null
   const q = useQuery({
     enabled: Boolean(raw && raw !== '0'),
@@ -311,6 +320,7 @@ function ExitCard({
           <Ionicons color={C.danger} name="notifications" size={16} />
           <Label style={{ color: C.danger }}>Guard alert</Label>
         </View>
+        {alert ? <Text style={{ color: C.text, fontFamily: F.display, fontSize: 20 }}>{alert}</Text> : null}
         <Body style={{ color: C.text }}>
           {connected
             ? `This wallet holds no ${r.symbol}, so there is nothing to sell. You are only watching it.`
@@ -347,6 +357,7 @@ function ExitCard({
   return (
     <Surface tint={fromAlert ? C.danger : C.lime}>
       <Label style={{ color: fromAlert ? C.danger : C.lime }}>{fromAlert ? 'Guard alert: your way out' : 'Your position'}</Label>
+      {fromAlert && alert ? <Text style={{ color: C.text, fontFamily: F.display, fontSize: 18 }}>{alert}</Text> : null}
       <Text style={{ color: C.text, fontFamily: F.display, fontSize: 20 }}>
         {held.balance.toLocaleString('en-US', { maximumFractionDigits: 2 })} {r.symbol}
         {held.valueUsd !== null ? <Text style={{ color: C.muted }}>{`  ${usd(held.valueUsd, 2)}`}</Text> : null}

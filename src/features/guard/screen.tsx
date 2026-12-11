@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { type ReactNode, useState } from 'react'
-import { Animated, Pressable, ScrollView, Text, View } from 'react-native'
+import { Animated, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { Ambient } from '@/features/brand/ambient'
@@ -10,7 +10,16 @@ import { TailguardMark } from '@/features/brand/mark'
 import { C, F } from '@/features/brand/theme'
 
 // A tab screen: the ambient ground, content clear of the status bar and of the floating tab bar.
-export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: boolean }) {
+export function Screen({
+  children,
+  tabs = true,
+  onRefresh,
+}: {
+  children: ReactNode
+  tabs?: boolean
+  onRefresh?: () => Promise<unknown>
+}) {
+  const [refreshing, setRefreshing] = useState(false)
   const insets = useSafeAreaInsets()
   return (
     <View style={{ backgroundColor: C.ink, flex: 1 }}>
@@ -23,6 +32,21 @@ export function Screen({ children, tabs = true }: { children: ReactNode; tabs?: 
           paddingTop: insets.top + 12,
         }}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              colors={[C.limeInk]}
+              onRefresh={() => {
+                setRefreshing(true)
+                void onRefresh().finally(() => setRefreshing(false))
+              }}
+              progressBackgroundColor={C.lime}
+              progressViewOffset={insets.top}
+              refreshing={refreshing}
+              tintColor={C.lime}
+            />
+          ) : undefined
+        }
         showsVerticalScrollIndicator={false}
       >
         {children}

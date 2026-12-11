@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 import { ActivityIndicator, Pressable, Text, type TextProps, View, type ViewStyle } from 'react-native'
 
 import { C, F } from '@/features/brand/theme'
@@ -169,15 +170,17 @@ export function Segments<T extends string | number>({
   )
 }
 
-// A thin bar with a filled share (holder concentration, sellable vs pool).
-export function Meter({ value, color, height = 8, marker }: { value: number; color: string; height?: number; marker?: number }) {
+// A thin bar with a filled share; the fill grows to its value.
+export function Meter({ value, color, height = 8, delay = 0 }: { value: number; color: string; height?: number; delay?: number }) {
   const v = Math.max(0, Math.min(1, value))
+  const w = useSharedValue(0)
+  useEffect(() => {
+    w.value = withDelay(delay, withTiming(v > 0 ? Math.max(v, 0.015) : 0, { duration: 700, easing: Easing.out(Easing.cubic) }))
+  }, [v, delay, w])
+  const fill = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }))
   return (
     <View style={{ backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: height, height, overflow: 'hidden' }}>
-      <View style={{ backgroundColor: color, borderRadius: height, height, width: `${Math.max(v * 100, v > 0 ? 1.5 : 0)}%` }} />
-      {marker !== undefined ? (
-        <View style={{ backgroundColor: C.text, bottom: 0, left: `${Math.min(99, marker * 100)}%`, position: 'absolute', top: 0, width: 2 }} />
-      ) : null}
+      <Animated.View style={[{ backgroundColor: color, borderRadius: height, height }, fill]} />
     </View>
   )
 }

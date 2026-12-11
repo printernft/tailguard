@@ -61,7 +61,7 @@ export async function getTokenReport(address: string): Promise<TokenReport> {
     address,
     name: t.name || i?.name || 'Unknown token',
     symbol: t.symbol || i?.symbol || '?',
-    imageUrl: i?.image_url || t.image_url || null,
+    imageUrl: goodImage(i?.image_url) ?? goodImage(t.image_url),
     decimals: t.decimals ?? 0,
     priceUsd: n(t.price_usd),
     marketCapUsd: n(t.market_cap_usd) ?? n(t.fdv_usd),
@@ -108,6 +108,7 @@ export async function getPrices(addresses: string[]): Promise<Record<string, Pri
 
 export interface Holding {
   address: string
+  imageUrl: string | null
   name: string
   symbol: string
   decimals: number
@@ -142,10 +143,12 @@ export async function getWalletHoldings(owner: string): Promise<{ totalUsd: numb
     }
   }>(`/onchain/wallets/${owner}/balances?networks=solana`)
   const n = (v: string | null | undefined) => (v === null || v === undefined || v === '' ? null : Number(v))
+  const logos = await getLogos(res.data.attributes.balances.map((b) => (b.token_type === 'native' ? WSOL : b.address)))
   return {
     totalUsd: n(res.data.attributes.total_value_usd),
     holdings: res.data.attributes.balances.map((b) => ({
       address: b.address,
+      imageUrl: logos[b.token_type === 'native' ? WSOL : b.address] ?? null,
       name: b.name,
       symbol: b.symbol,
       decimals: b.decimals,
@@ -157,6 +160,31 @@ export async function getWalletHoldings(owner: string): Promise<{ totalUsd: numb
       liquidityUsd: n(b.total_reserve_in_usd),
       native: b.token_type === 'native',
     })),
+  }
+}
+
+const WSOL = 'So11111111111111111111111111111111111111112'
+
+export function goodImage(u: string | null | undefined): string | null {
+  return u && !/missing/i.test(u) ? u : null
+}
+
+// Logos for many tokens in one Coingecko call (wallet balances carry no images).
+export async function getLogos(addresses: string[]): Promise<Record<string, string>> {
+  const uniq = [...new Set(addresses)].slice(0, 30)
+  if (!uniq.length) return {}
+  try {
+    const res = await cg<{ data: { attributes: { address: string; image_url?: string | null } }[] }>(
+      `/onchain/networks/solana/tokens/multi/${uniq.join(',')}`,
+    )
+    const out: Record<string, string> = {}
+    for (const d of res.data) {
+      const u = goodImage(d.attributes.image_url)
+      if (u) out[d.attributes.address] = u
+    }
+    return out
+  } catch {
+    return {}
   }
 }
 
@@ -190,7 +218,7 @@ export async function getTrending(): Promise<TrendingToken[]> {
       address,
       name: (t?.name as string) || p.attributes.name || 'Unknown',
       symbol: (t?.symbol as string) || '?',
-      imageUrl: (t?.image_url as string) || null,
+      imageUrl: goodImage(t?.image_url as string | null),
       priceUsd: n(p.attributes.base_token_price_usd),
       change1h: n(p.attributes.price_change_percentage?.h1),
       change24h: n(p.attributes.price_change_percentage?.h24),

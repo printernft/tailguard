@@ -6,11 +6,12 @@ import * as Haptics from 'expo-haptics'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import Reanimated, { ZoomIn } from 'react-native-reanimated'
 
 import { C, F } from '@/features/brand/theme'
 import { Body, Btn, Display, Label, Surface } from '@/features/brand/ui'
 import { extractAddress, getTokenReport, getTrending } from '@/features/guard/api'
-import { TokenRow } from '@/features/guard/rows'
+import { SkeletonRow, TokenRow } from '@/features/guard/rows'
 import { BrandHeader, Screen } from '@/features/guard/screen'
 import { $guards, $recents } from '@/features/guard/store'
 import { Change, CoingeckoAttribution, LEVEL_COLOR, LevelPill, shortAddress, TokenAvatar } from '@/features/guard/ui'
@@ -77,7 +78,7 @@ export default function CheckScreen() {
   }
 
   return (
-    <Screen>
+    <Screen onRefresh={() => trending.refetch()}>
       <BrandHeader
         right={
           guardCount ? (
@@ -196,7 +197,7 @@ export default function CheckScreen() {
           <Label>Trending this hour</Label>
           <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 11.5 }}>Tailguard&apos;s read</Text>
         </View>
-        {trending.isLoading ? <Body>Reading the market</Body> : null}
+        {trending.isLoading ? [0, 1, 2, 3, 4].map((k) => <SkeletonRow key={k} />) : null}
         {trending.error ? <Body style={{ color: C.danger }}>{(trending.error as Error).message}</Body> : null}
         {top.map((t, i) => {
           const read = reads[i]?.data
@@ -208,7 +209,13 @@ export default function CheckScreen() {
               onPress={() => openToken(t.address)}
               right={
                 <View style={{ alignItems: 'flex-end', gap: 5 }}>
-                  {read ? <LevelPill level={read.verdict.level} /> : <View style={{ height: 22 }} />}
+                  {read ? (
+                    <Reanimated.View entering={ZoomIn.duration(260)}>
+                      <LevelPill level={read.verdict.level} />
+                    </Reanimated.View>
+                  ) : (
+                    <View style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 999, height: 22, width: 66 }} />
+                  )}
                   <View style={{ alignItems: 'center', flexDirection: 'row', gap: 4 }}>
                     <Change size={12} value={t.change1h} />
                     <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 11 }}>1h</Text>

@@ -11,7 +11,7 @@ import { router } from 'expo-router'
 import { Stack } from 'expo-router/stack'
 import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent'
 import * as SplashScreen from 'expo-splash-screen'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Alert, AppState } from 'react-native'
 import { Uniwind } from 'uniwind'
 
@@ -24,11 +24,19 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined)
 Uniwind.setTheme('dark')
 
 export default function Layout() {
-  const [fontsLoaded] = useFonts({ SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold })
+  const [fontsLoaded, fontError] = useFonts({ SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold })
+  // Never hang on a blank screen: if the fonts fail or stall, open with system fonts.
+  const [gaveUp, setGaveUp] = useState(false)
   useEffect(() => {
-    if (fontsLoaded) void SplashScreen.hideAsync().catch(() => undefined)
-  }, [fontsLoaded])
-  if (!fontsLoaded) return null
+    const t = setTimeout(() => setGaveUp(true), 2500)
+    return () => clearTimeout(t)
+  }, [])
+  const ready = fontsLoaded || Boolean(fontError) || gaveUp
+  useEffect(() => {
+    if (fontError) console.warn('Fonts failed to load', fontError)
+    if (ready) void SplashScreen.hideAsync().catch(() => undefined)
+  }, [ready, fontError])
+  if (!ready) return null
 
   return (
     <ShareIntentProvider>

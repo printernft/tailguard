@@ -53,3 +53,29 @@ export function TokenRow({
     </Pressable>
   )
 }
+
+// A placeholder row while data loads.
+export function SkeletonRow() {
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        backgroundColor: C.glass,
+        borderColor: C.hairline,
+        borderRadius: 22,
+        borderWidth: 1,
+        flexDirection: 'row',
+        gap: 12,
+        paddingHorizontal: 14,
+        paddingVertical: 13,
+      }}
+    >
+      <View style={{ backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: 19, height: 38, width: 38 }} />
+      <View style={{ flex: 1, gap: 7 }}>
+        <View style={{ backgroundColor: 'rgba(255,255,255,0.09)', borderRadius: 6, height: 12, width: '38%' }} />
+        <View style={{ backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 6, height: 10, width: '26%' }} />
+      </View>
+      <View style={{ backgroundColor: 'rgba(255,255,255,0.06)', borderRadius: 999, height: 22, width: 66 }} />
+    </View>
+  )
+}
