@@ -1,5 +1,6 @@
 import * as BackgroundTask from 'expo-background-task'
 import * as Notifications from 'expo-notifications'
+import { AndroidImportance } from 'expo-notifications'
 import * as TaskManager from 'expo-task-manager'
 import { Platform } from 'react-native'
 
@@ -103,7 +104,7 @@ Notifications.setNotificationHandler({
 export async function setupGuardAlerts(): Promise<boolean> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(ALERT_CHANNEL, {
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       name: 'Guard alerts',
       vibrationPattern: [0, 250, 150, 250],
     })

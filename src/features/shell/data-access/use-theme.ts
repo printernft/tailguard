@@ -5,12 +5,12 @@ import { Uniwind, useUniwind } from 'uniwind'
 export type Theme = 'dark' | 'light' | 'system'
 export type ThemeOption = { label: string; name: Theme }
 
-const ACTIVE_TINT = '#208AEF'
-const BG_DARK = '#000000'
+const ACTIVE_TINT = '#D4FF3F'
+const BG_DARK = '#07090F'
 const BG_LIGHT = '#FFFFFF'
-const FG_DARK = '#FAFAFA'
+const FG_DARK = '#EEF2F8'
 const FG_LIGHT = '#111827'
-const MUTED_DARK = '#A3A3A3'
+const MUTED_DARK = '#8B95A8'
 const MUTED_LIGHT = '#6B7280'
 
 const themes: ThemeOption[] = [
@@ -45,7 +45,8 @@ export function setTheme(theme: Theme) {
 }
 
 export function useTheme(): UseThemeResult {
-  const { hasAdaptiveThemes, theme } = useUniwind()
+  const { hasAdaptiveThemes } = useUniwind()
+  const theme = 'dark' as 'dark' | 'light' // Tailguard is dark only
   const isDark = theme === 'dark'
   const isLight = theme === 'light'
   const backgroundColor = isLight ? BG_LIGHT : BG_DARK
@@ -61,7 +62,7 @@ export function useTheme(): UseThemeResult {
     backgroundColor,
     foregroundColor,
     iconColor: { default: mutedColor, selected: ACTIVE_TINT },
-    indicatorColor: isLight ? '#E6F4FE' : '#102A43',
+    indicatorColor: isLight ? '#E6F4FE' : '#1A2233',
     isDark,
     isLight,
     mutedColor,

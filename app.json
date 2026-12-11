@@ -2,19 +2,19 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#208AEF",
+        "backgroundColor": "#0A0E15",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
       ],
       "package": "app.tailguard.mobile",
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.VIBRATE"
       ]
@@ -43,32 +43,34 @@
         {
           "android": {
             "image": "./assets/images/splash-icon.png",
-            "imageWidth": 120
+            "imageWidth": 110
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#07090F"
         }
       ],
       "expo-status-bar",
       "expo-font",
       "expo-background-task",
       [
-        "expo-camera",
+        "expo-notifications",
         {
-          "cameraPermission": "Tailguard uses the camera to scan token QR codes.",
-          "recordAudioAndroid": false
+          "color": "#D4FF3F",
+          "icon": "./assets/images/notification-icon.png"
         }
       ],
       [
-        "expo-notifications",
+        "expo-share-intent",
         {
-          "color": "#208AEF",
-          "icon": "./assets/images/notification-icon.png"
+          "androidIntentFilters": [
+            "text/*"
+          ],
+          "disableIOS": true
         }
       ]
     ],
     "scheme": "tailguard",
     "slug": "tailguard",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"

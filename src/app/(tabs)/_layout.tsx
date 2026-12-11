@@ -1,49 +1,40 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { Tabs } from 'expo-router/js-tabs'
 
-import { useTheme } from '@/features/shell/data-access/use-theme'
+import { C, F } from '@/features/brand/theme'
 
 export default function TabsLayout() {
-  const { backgroundColor, isDark, mutedColor, navigationHeaderOptions, tintColor } = useTheme()
-
   return (
     <Tabs
       screenOptions={{
-        sceneStyle: { backgroundColor },
-        tabBarActiveTintColor: tintColor,
+        headerShown: false,
+        sceneStyle: { backgroundColor: C.ink },
+        tabBarActiveTintColor: C.lime,
         tabBarHideOnKeyboard: true,
-        tabBarInactiveTintColor: mutedColor,
-        tabBarStyle: { backgroundColor, borderTopColor: isDark ? '#1F2937' : '#E5E7EB' },
+        tabBarInactiveTintColor: C.faint,
+        tabBarLabelStyle: { fontFamily: F.displayMed, fontSize: 11.5, letterSpacing: 0.2 },
+        tabBarStyle: { backgroundColor: C.ink, borderTopColor: C.hairline, height: 64, paddingTop: 6 },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          ...navigationHeaderOptions,
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'scan-circle' : 'scan-circle-outline'} size={size} />
-          ),
-          headerTitle: 'Tailguard',
+          tabBarIcon: ({ color, focused, size }) => <Ionicons color={color as string} name={focused ? 'scan' : 'scan-outline'} size={size - 2} />,
           title: 'Check',
         }}
       />
       <Tabs.Screen
         name="guard"
         options={{
-          ...navigationHeaderOptions,
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'shield' : 'shield-outline'} size={size} />
-          ),
-          headerTitle: 'Tailguard',
+          tabBarIcon: ({ color, focused, size }) => <Ionicons color={color as string} name={focused ? 'shield' : 'shield-outline'} size={size - 2} />,
           title: 'Guard',
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          headerShown: false,
           tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons color={color as string} name={focused ? 'settings' : 'settings-outline'} size={size} />
+            <Ionicons color={color as string} name={focused ? 'settings' : 'settings-outline'} size={size - 2} />
           ),
           title: 'Settings',
         }}

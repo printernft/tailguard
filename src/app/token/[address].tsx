@@ -2,21 +2,23 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useStore } from '@nanostores/react'
 import { useQuery } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { Button } from 'heroui-native/button'
 import { useEffect, useState } from 'react'
-import { Alert, Linking, Pressable, Text, View } from 'react-native'
+import { Alert, Animated, Easing, Linking, Pressable, Text, View } from 'react-native'
 
+import { TailguardMark } from '@/features/brand/mark'
+import { C, F } from '@/features/brand/theme'
+import { Body, Btn, Label, Segments, Surface } from '@/features/brand/ui'
 import { getTokenReport, type TokenReport } from '@/features/guard/api'
 import { quoteExit, rawAmountForUsd, type ExitQuote } from '@/features/guard/jupiter'
+import { Screen } from '@/features/guard/screen'
 import { $guards, addGuard, addRecent, removeGuard } from '@/features/guard/store'
-import { Change, CoingeckoAttribution, LEVEL_COLOR, LevelPill, SectionTitle, Stat, TokenAvatar } from '@/features/guard/ui'
+import { Change, CoingeckoAttribution, LEVEL_COLOR, LevelPill, Stat, TokenAvatar } from '@/features/guard/ui'
 import { useExitToUsdc } from '@/features/guard/use-exit'
 import { useGuardLimit } from '@/features/guard/use-guard-limit'
 import { useHoldings } from '@/features/guard/use-holdings'
 import { priceUsd, usd } from '@/features/guard/verdict'
-import { ShellUiPage } from '@/features/shell/ui/shell-ui-page'
 
 export default function TokenScreen() {
   const { address, exit } = useLocalSearchParams<{ address: string; exit?: string }>()
@@ -41,28 +43,50 @@ export default function TokenScreen() {
   }, [report.data])
 
   return (
-    <ShellUiPage>
-      <Stack.Screen options={{ title: report.data ? report.data.symbol : 'Checking...' }} />
+    <Screen>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
+        <Pressable accessibilityLabel="Back" hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+          <Ionicons color={C.text} name="chevron-back" size={26} />
+        </Pressable>
+        <Text style={{ color: C.muted, flex: 1, fontFamily: F.displayMed, fontSize: 15 }}>Token check</Text>
+        <TailguardMark size={22} />
+      </View>
       {report.isLoading ? <Loading /> : null}
       {report.error ? (
-        <View className="items-center gap-3 py-10">
-          <Ionicons color="#EF4444" name="alert-circle-outline" size={40} />
-          <Text className="text-center text-neutral-700 dark:text-neutral-300">{(report.error as Error).message}</Text>
-          <Button onPress={() => void report.refetch()} variant="outline">
+        <View style={{ alignItems: 'center', gap: 14, paddingVertical: 40 }}>
+          <Ionicons color={C.danger} name="alert-circle-outline" size={40} />
+          <Body style={{ textAlign: 'center' }}>{(report.error as Error).message}</Body>
+          <Btn kind="ghost" onPress={() => void report.refetch()}>
             Try again
-          </Button>
+          </Btn>
         </View>
       ) : null}
       {report.data ? <Report fromAlert={exit === '1'} r={report.data} /> : null}
-    </ShellUiPage>
+    </Screen>
   )
 }
 
 function Loading() {
+  const [pulse] = useState(() => new Animated.Value(0))
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { duration: 700, easing: Easing.inOut(Easing.quad), toValue: 1, useNativeDriver: true }),
+        Animated.timing(pulse, { duration: 700, easing: Easing.inOut(Easing.quad), toValue: 0, useNativeDriver: true }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [pulse])
   return (
-    <View className="items-center gap-3 py-16">
-      <Ionicons color="#208AEF" name="shield-half-outline" size={48} />
-      <Text className="text-neutral-500">Reading contract, pools and holders...</Text>
+    <View style={{ alignItems: 'center', gap: 18, paddingVertical: 80 }}>
+      <Animated.View
+        style={{ opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }), transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.04] }) }] }}
+      >
+        <TailguardMark size={64} />
+      </Animated.View>
+      <Body>Reading the contract, pools and holders</Body>
     </View>
   )
 }
@@ -74,48 +98,52 @@ function Report({ r, fromAlert }: { r: TokenReport; fromAlert: boolean }) {
   const held = holdings.data?.holdings.find((h) => h.address === r.address && h.balance > 0)
 
   return (
-    <View className="gap-5 pb-4">
-      <View className="flex-row items-center gap-3 pt-2">
-        <TokenAvatar size={52} symbol={r.symbol} uri={r.imageUrl} />
-        <View className="flex-1">
-          <Text className="text-2xl font-bold text-neutral-900 dark:text-white">{r.symbol}</Text>
-          <Text className="text-sm text-neutral-500" numberOfLines={1}>
+    <View style={{ gap: 18 }}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 14 }}>
+        <TokenAvatar size={54} symbol={r.symbol} uri={r.imageUrl} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text numberOfLines={1} style={{ color: C.text, fontFamily: F.display, fontSize: 26, letterSpacing: -0.6 }}>
+            {r.symbol}
+          </Text>
+          <Text numberOfLines={1} style={{ color: C.faint, fontFamily: F.body, fontSize: 13 }}>
             {r.name}
           </Text>
         </View>
-        <View className="items-end">
-          <Text className="text-lg font-semibold text-neutral-900 dark:text-white">{priceUsd(r.priceUsd)}</Text>
-          <View className="flex-row gap-2">
-            <Text className="text-xs text-neutral-500">1h</Text>
-            <Change value={v.priceChange.h1} />
-            <Text className="text-xs text-neutral-500">24h</Text>
-            <Change value={v.priceChange.h24} />
+        <View style={{ alignItems: 'flex-end', gap: 3 }}>
+          <Text style={{ color: C.text, fontFamily: F.display, fontSize: 18 }}>{priceUsd(r.priceUsd)}</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 12 }}>1h</Text>
+            <Change value={v.priceChange.h1} size={12} />
+            <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 12 }}>24h</Text>
+            <Change value={v.priceChange.h24} size={12} />
           </View>
         </View>
       </View>
 
       {fromAlert || held ? <ExitCard fromAlert={fromAlert} held={held ?? null} r={r} /> : null}
 
-      <View className="gap-3 rounded-3xl p-5" style={{ backgroundColor: `${color}1A`, borderColor: `${color}55`, borderWidth: 1 }}>
+      <Surface tint={color}>
         <LevelPill level={v.level} size="lg" />
-        <Text className="text-2xl font-bold text-neutral-900 dark:text-white">{v.headline}</Text>
-        {v.findings.map((f) => (
-          <View className="flex-row gap-3" key={f.title}>
-            <View className="mt-1.5 h-2.5 w-2.5 rounded-full" style={{ backgroundColor: LEVEL_COLOR[f.level] }} />
-            <View className="flex-1">
-              <Text className="font-semibold text-neutral-900 dark:text-white">{f.title}</Text>
-              <Text className="text-sm text-neutral-600 dark:text-neutral-400">{f.detail}</Text>
+        <Text style={{ color: C.text, fontFamily: F.display, fontSize: 28, letterSpacing: -0.7, lineHeight: 32 }}>{v.headline}</Text>
+        <View style={{ gap: 14, paddingTop: 4 }}>
+          {v.findings.map((f) => (
+            <View key={f.title} style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ backgroundColor: LEVEL_COLOR[f.level], borderRadius: 2, height: 30, marginTop: 2, width: 4 }} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ color: C.text, fontFamily: F.display, fontSize: 15.5 }}>{f.title}</Text>
+                <Body style={{ fontSize: 14 }}>{f.detail}</Body>
+              </View>
             </View>
-          </View>
-        ))}
-        <Text className="pt-1 text-xs text-neutral-500">
-          Tailguard&apos;s read of Coingecko API onchain data. Labels are Tailguard&apos;s, not Coingecko&apos;s. Not financial advice.
+          ))}
+        </View>
+        <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 11.5, lineHeight: 16, paddingTop: 4 }}>
+          Tailguard&apos;s read of Coingecko API onchain data. The labels are Tailguard&apos;s, not Coingecko&apos;s. Not financial advice.
         </Text>
-      </View>
+      </Surface>
 
-      <View className="flex-row flex-wrap gap-3">
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Stat hint="All pools" label="Liquidity" value={usd(v.liquidityUsd)} />
-        <Stat hint="Before price moves 2% (est.)" label="Sellable now" value={usd(v.exitUsdAt2Pct)} />
+        <Stat color={C.lime} hint="Before the price moves 2% (est.)" label="Sellable now" value={usd(v.exitUsdAt2Pct)} />
         <Stat
           hint={v.top10Pct !== null ? `Top 10 hold ${v.top10Pct.toFixed(0)}%` : undefined}
           label="Holders"
@@ -144,7 +172,7 @@ function Report({ r, fromAlert }: { r: TokenReport; fromAlert: boolean }) {
 
 const SIZES = [100, 500, 2000]
 
-// A real quote beats the estimate: ask Jupiter what selling a given size costs right now.
+// A real quote beats the estimate: ask Jupiter what selling a given size returns right now.
 function ExitCheck({ r }: { r: TokenReport }) {
   const [size, setSize] = useState<number | null>(null)
   const raw = size && r.priceUsd ? rawAmountForUsd(size, r.priceUsd, r.decimals) : null
@@ -157,39 +185,31 @@ function ExitCheck({ r }: { r: TokenReport }) {
   })
 
   return (
-    <View className="gap-3 rounded-3xl bg-neutral-100 p-4 dark:bg-neutral-900">
-      <SectionTitle>Could you get out?</SectionTitle>
-      <Text className="text-sm text-neutral-600 dark:text-neutral-400">Pick a size to get a live sell quote from Jupiter.</Text>
-      <View className="flex-row gap-2">
-        {SIZES.map((s) => (
-          <Pressable
-            className="flex-1 items-center rounded-xl py-2"
-            key={s}
-            onPress={() => setSize(s)}
-            style={{ backgroundColor: size === s ? '#208AEF' : 'transparent', borderColor: '#208AEF', borderWidth: 1 }}
-          >
-            <Text className="font-semibold" style={{ color: size === s ? 'white' : '#208AEF' }}>
-              Sell {usd(s)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      {q.isFetching ? <Text className="text-neutral-500">Asking Jupiter...</Text> : null}
-      {q.error ? <Text className="text-red-500">{(q.error as Error).message}</Text> : null}
+    <Surface>
+      <Label>Could you get out?</Label>
+      <Body>Pick a size. Tailguard asks Jupiter what selling it returns right now.</Body>
+      <Segments format={(s) => `Sell ${usd(s)}`} onPick={setSize} options={SIZES} value={size} />
+      {q.isFetching ? <Body>Asking Jupiter...</Body> : null}
+      {q.error ? <Body style={{ color: C.danger }}>{(q.error as Error).message}</Body> : null}
       {q.data && !q.isFetching ? <QuoteLine quote={q.data} size={size ?? 0} /> : null}
-    </View>
+    </Surface>
   )
 }
 
 function QuoteLine({ quote, size }: { quote: ExitQuote; size: number }) {
   const lost = size > 0 ? Math.max(0, ((size - quote.outUsdc) / size) * 100) : 0
   const bad = quote.priceImpactPct > 5 || lost > 8
+  const tone = bad ? C.danger : C.clear
   return (
-    <View className="gap-1">
-      <Text className="text-base font-semibold" style={{ color: bad ? '#EF4444' : '#22C55E' }}>
-        You would get ${quote.outUsdc.toLocaleString('en-US', { maximumFractionDigits: 2 })} USDC ({quote.priceImpactPct.toFixed(2)}% price impact)
-      </Text>
-      <Text className="text-xs text-neutral-500">Route: {quote.route || 'Jupiter'}</Text>
+    <View style={{ gap: 4 }}>
+      <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 8 }}>
+        <Text style={{ color: C.text, fontFamily: F.display, fontSize: 30, letterSpacing: -0.8 }}>
+          ${quote.outUsdc.toLocaleString('en-US', { maximumFractionDigits: 2 })}
+        </Text>
+        <Text style={{ color: C.muted, fontFamily: F.displayMed, fontSize: 14 }}>USDC back</Text>
+      </View>
+      <Text style={{ color: tone, fontFamily: F.display, fontSize: 14 }}>{quote.priceImpactPct.toFixed(2)}% price impact</Text>
+      <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 12 }}>Route: {quote.route || 'Jupiter'}</Text>
     </View>
   )
 }
@@ -217,14 +237,14 @@ function ExitCard({
 
   if (!held) {
     return (
-      <View className="gap-2 rounded-3xl border border-red-500/40 bg-red-500/10 p-4">
-        <Text className="text-lg font-bold text-red-500">Guard alert</Text>
-        <Text className="text-neutral-700 dark:text-neutral-300">
+      <Surface tint={C.danger}>
+        <Label style={{ color: C.danger }}>Guard alert</Label>
+        <Body style={{ color: C.text }}>
           {connected
-            ? `The connected wallet holds no ${r.symbol}, so there is nothing to exit. You are watching it only.`
-            : 'Connect your wallet on the Guard tab to see your position and exit in one tap.'}
-        </Text>
-      </View>
+            ? `The connected wallet holds no ${r.symbol}, so there is nothing to sell. You are only watching it.`
+            : 'Connect your wallet on the Guard tab to see your position and get out in one tap.'}
+        </Body>
+      </Surface>
     )
   }
 
@@ -238,9 +258,9 @@ function ExitCard({
         {
           onPress: () =>
             exit.mutate(q.data as ExitQuote, {
-              onError: (e) => Alert.alert('Exit not sent', (e as Error).message),
+              onError: (e) => Alert.alert('Not sent', (e as Error).message),
               onSuccess: (sig) =>
-                Alert.alert('Exit sent', 'Your sell is on its way.', [
+                Alert.alert('Sell sent', 'Your sell is on its way.', [
                   { text: 'OK' },
                   { onPress: () => void Linking.openURL(`https://solscan.io/tx/${sig}`), text: 'View on Solscan' },
                 ]),
@@ -253,38 +273,20 @@ function ExitCard({
   }
 
   return (
-    <View
-      className="gap-3 rounded-3xl p-4"
-      style={{ backgroundColor: fromAlert ? '#EF44441A' : '#208AEF14', borderColor: fromAlert ? '#EF444466' : '#208AEF44', borderWidth: 1 }}
-    >
-      <Text className="text-lg font-bold" style={{ color: fromAlert ? '#EF4444' : '#208AEF' }}>
-        {fromAlert ? 'Guard alert: your exit' : 'Your position'}
+    <Surface tint={fromAlert ? C.danger : C.lime}>
+      <Label style={{ color: fromAlert ? C.danger : C.lime }}>{fromAlert ? 'Guard alert: your way out' : 'Your position'}</Label>
+      <Text style={{ color: C.text, fontFamily: F.display, fontSize: 20 }}>
+        {held.balance.toLocaleString('en-US', { maximumFractionDigits: 2 })} {r.symbol}
+        {held.valueUsd !== null ? <Text style={{ color: C.muted }}>{`  ${usd(held.valueUsd, 2)}`}</Text> : null}
       </Text>
-      <Text className="text-neutral-700 dark:text-neutral-300">
-        You hold {held.balance.toLocaleString('en-US', { maximumFractionDigits: 2 })} {r.symbol}
-        {held.valueUsd !== null ? ` (${usd(held.valueUsd, 2)})` : ''}
-      </Text>
-      <View className="flex-row gap-2">
-        {[25, 50, 100].map((p) => (
-          <Pressable
-            className="flex-1 items-center rounded-xl py-2"
-            key={p}
-            onPress={() => setPct(p)}
-            style={{ backgroundColor: pct === p ? '#EF4444' : 'transparent', borderColor: '#EF4444', borderWidth: 1 }}
-          >
-            <Text className="font-semibold" style={{ color: pct === p ? 'white' : '#EF4444' }}>
-              {p}%
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      {q.isFetching ? <Text className="text-neutral-500">Getting a live quote...</Text> : null}
-      {q.error ? <Text className="text-red-500">{(q.error as Error).message}</Text> : null}
+      <Segments color={C.danger} format={(p) => `${p}%`} onPick={setPct} options={[25, 50, 100]} value={pct} />
+      {q.isFetching ? <Body>Getting a live quote...</Body> : null}
+      {q.error ? <Body style={{ color: C.danger }}>{(q.error as Error).message}</Body> : null}
       {q.data && !q.isFetching ? <QuoteLine quote={q.data} size={(held.valueUsd ?? 0) * (pct / 100)} /> : null}
-      <Button isDisabled={!q.data || exit.isPending} onPress={confirm} variant="danger">
-        {exit.isPending ? 'Waiting for your wallet...' : `Exit ${pct}% to USDC`}
-      </Button>
-    </View>
+      <Btn disabled={!q.data} kind="danger" loading={exit.isPending} onPress={confirm}>
+        {exit.isPending ? 'Waiting for your wallet' : `Sell ${pct}% to USDC`}
+      </Btn>
+    </Surface>
   )
 }
 
@@ -296,16 +298,14 @@ function GuardButton({ r }: { r: TokenReport }) {
 
   if (guarding) {
     return (
-      <Button onPress={() => removeGuard(r.address)} variant="outline">
-        <View className="flex-row items-center gap-2">
-          <Ionicons color="#22C55E" name="shield-checkmark" size={18} />
-          <Button.Label>Guarding: tap to stop</Button.Label>
-        </View>
-      </Button>
+      <Btn icon={<Ionicons color={C.lime} name="shield-checkmark" size={18} />} kind="ghost" onPress={() => removeGuard(r.address)}>
+        Guarding. Tap to stop
+      </Btn>
     )
   }
   return (
-    <Button
+    <Btn
+      icon={<Ionicons color={C.limeInk} name="shield" size={18} />}
       onPress={() => {
         if (count >= limit) {
           Alert.alert('Guard list full', `Remove a token first. Free wallets guard up to ${limit} tokens; Seeker Genesis holders have no limit.`)
@@ -323,10 +323,7 @@ function GuardButton({ r }: { r: TokenReport }) {
         void Haptics.selectionAsync().catch(() => undefined)
       }}
     >
-      <View className="flex-row items-center gap-2">
-        <Ionicons color="white" name="shield-outline" size={18} />
-        <Button.Label>Guard this token</Button.Label>
-      </View>
-    </Button>
+      Guard this token
+    </Btn>
   )
 }

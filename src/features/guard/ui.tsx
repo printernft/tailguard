@@ -2,12 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Image, Linking, Pressable, Text, View } from 'react-native'
 
+import { C, F } from '@/features/brand/theme'
+import { Label } from '@/features/brand/ui'
 import type { Level } from '@/features/guard/verdict'
 
 export const LEVEL_COLOR: Record<Level, string> = {
-  caution: '#F59E0B',
-  clear: '#22C55E',
-  danger: '#EF4444',
+  caution: C.caution,
+  clear: C.clear,
+  danger: C.danger,
 }
 
 export const LEVEL_LABEL: Record<Level, string> = {
@@ -17,7 +19,7 @@ export const LEVEL_LABEL: Record<Level, string> = {
 }
 
 const LEVEL_ICON: Record<Level, keyof typeof Ionicons.glyphMap> = {
-  caution: 'warning',
+  caution: 'alert-circle',
   clear: 'shield-checkmark',
   danger: 'skull',
 }
@@ -27,12 +29,22 @@ export function LevelPill({ level, size = 'sm' }: { level: Level; size?: 'sm' | 
   const big = size === 'lg'
   return (
     <View
-      className={big ? 'flex-row items-center gap-2 self-start rounded-full px-4 py-2' : 'flex-row items-center gap-1 rounded-full px-2 py-1'}
-      style={{ backgroundColor: `${color}22`, borderColor: `${color}66`, borderWidth: 1 }}
+      style={{
+        alignItems: 'center',
+        alignSelf: 'flex-start',
+        backgroundColor: `${color}1F`,
+        borderColor: `${color}55`,
+        borderRadius: 999,
+        borderWidth: 1,
+        flexDirection: 'row',
+        gap: big ? 8 : 5,
+        paddingHorizontal: big ? 14 : 9,
+        paddingVertical: big ? 7 : 4,
+      }}
     >
-      <Ionicons color={color} name={LEVEL_ICON[level]} size={big ? 18 : 12} />
-      <Text className={big ? 'text-base font-bold' : 'text-xs font-semibold'} style={{ color }}>
-        {LEVEL_LABEL[level]}
+      <Ionicons color={color} name={LEVEL_ICON[level]} size={big ? 16 : 12} />
+      <Text style={{ color, fontFamily: F.display, fontSize: big ? 15 : 12, letterSpacing: big ? 0.6 : 0.3 }}>
+        {big ? LEVEL_LABEL[level].toUpperCase() : LEVEL_LABEL[level]}
       </Text>
     </View>
   )
@@ -43,11 +55,11 @@ export function CoingeckoAttribution() {
   return (
     <Pressable
       accessibilityRole="link"
-      className="flex-row items-center justify-center gap-1 py-3"
       onPress={() => void Linking.openURL('https://www.coingecko.com/en/api')}
+      style={{ alignItems: 'center', flexDirection: 'row', gap: 5, justifyContent: 'center', paddingVertical: 14 }}
     >
-      <Text className="text-xs text-neutral-500">Data by</Text>
-      <Text className="text-xs font-semibold text-[#8DC63F]">CoinGecko API</Text>
+      <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 12 }}>Data by</Text>
+      <Text style={{ color: C.coingecko, fontFamily: F.display, fontSize: 12 }}>CoinGecko API</Text>
     </Pressable>
   )
 }
@@ -59,37 +71,57 @@ export function TokenAvatar({ uri, symbol, size = 40 }: { uri: string | null; sy
       <Image
         onError={() => setFailed(true)}
         source={{ uri }}
-        style={{ borderRadius: size / 2, height: size, width: size }}
+        style={{ backgroundColor: C.surfaceHi, borderRadius: size / 2, height: size, width: size }}
       />
     )
   }
   return (
     <View
-      className="items-center justify-center bg-neutral-200 dark:bg-neutral-800"
-      style={{ borderRadius: size / 2, height: size, width: size }}
+      style={{
+        alignItems: 'center',
+        backgroundColor: C.surfaceHi,
+        borderColor: C.hairlineHi,
+        borderRadius: size / 2,
+        borderWidth: 1,
+        height: size,
+        justifyContent: 'center',
+        width: size,
+      }}
     >
-      <Text className="font-bold text-neutral-600 dark:text-neutral-300" style={{ fontSize: size / 3 }}>
-        {symbol.slice(0, 3).toUpperCase()}
-      </Text>
+      <Text style={{ color: C.muted, fontFamily: F.display, fontSize: size / 3.2 }}>{symbol.slice(0, 3).toUpperCase()}</Text>
     </View>
   )
 }
 
-export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+export function Stat({ label, value, hint, color }: { label: string; value: string; hint?: string; color?: string }) {
   return (
-    <View className="min-w-[46%] flex-1 gap-1 rounded-2xl bg-neutral-100 p-3 dark:bg-neutral-900">
-      <Text className="text-xs uppercase tracking-wide text-neutral-500">{label}</Text>
-      <Text className="text-lg font-bold text-neutral-900 dark:text-neutral-50">{value}</Text>
-      {hint ? <Text className="text-xs text-neutral-500">{hint}</Text> : null}
+    <View
+      style={{
+        backgroundColor: C.surface,
+        borderColor: C.hairline,
+        borderRadius: 18,
+        borderTopColor: C.hairlineHi,
+        borderWidth: 1,
+        flex: 1,
+        gap: 6,
+        minWidth: '46%',
+        padding: 14,
+      }}
+    >
+      <Label>{label}</Label>
+      <Text style={{ color: color ?? C.text, fontFamily: F.display, fontSize: 22, letterSpacing: -0.5 }}>{value}</Text>
+      {hint ? <Text style={{ color: C.faint, fontFamily: F.body, fontSize: 12 }}>{hint}</Text> : null}
     </View>
   )
 }
 
-export function Change({ value }: { value: number | null }) {
-  if (value === null || !Number.isFinite(value)) return <Text className="text-sm text-neutral-500">n/a</Text>
+export function Change({ value, size = 13 }: { value: number | null; size?: number }) {
+  if (value === null || !Number.isFinite(value)) {
+    return <Text style={{ color: C.faint, fontFamily: F.displayMed, fontSize: size }}>n/a</Text>
+  }
   const up = value >= 0
   return (
-    <Text className="text-sm font-semibold" style={{ color: up ? '#22C55E' : '#EF4444' }}>
+    <Text style={{ color: up ? C.clear : C.danger, fontFamily: F.display, fontSize: size }}>
       {up ? '+' : ''}
       {value.toFixed(Math.abs(value) < 10 ? 1 : 0)}%
     </Text>
@@ -97,7 +129,7 @@ export function Change({ value }: { value: number | null }) {
 }
 
 export function SectionTitle({ children }: { children: string }) {
-  return <Text className="text-sm font-semibold uppercase tracking-wide text-neutral-500">{children}</Text>
+  return <Label>{children}</Label>
 }
 
 export function shortAddress(a: string) {

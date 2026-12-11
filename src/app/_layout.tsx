@@ -1,34 +1,63 @@
 import '../global.css'
-import '@/features/guard/monitor'
 
+import {
+  SpaceGrotesk_400Regular,
+  SpaceGrotesk_500Medium,
+  SpaceGrotesk_700Bold,
+  useFonts,
+} from '@expo-google-fonts/space-grotesk'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import { Stack } from 'expo-router/stack'
+import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent'
+import * as SplashScreen from 'expo-splash-screen'
 import { useEffect } from 'react'
-import { AppState } from 'react-native'
+import { Alert, AppState } from 'react-native'
+import { Uniwind } from 'uniwind'
 
+import { C } from '@/features/brand/theme'
 import { AppProviders } from '@/features/core/data-access/app-providers'
+import { extractAddress } from '@/features/guard/api'
 import { runGuardCheck, setupGuardAlerts } from '@/features/guard/monitor'
-import { useTheme } from '@/features/shell/data-access/use-theme'
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined)
+Uniwind.setTheme('dark')
 
 export default function Layout() {
+  const [fontsLoaded] = useFonts({ SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold })
+  useEffect(() => {
+    if (fontsLoaded) void SplashScreen.hideAsync().catch(() => undefined)
+  }, [fontsLoaded])
+  if (!fontsLoaded) return null
+
   return (
-    <AppProviders>
-      <GuardRuntime />
-      <RootStack />
-    </AppProviders>
+    <ShareIntentProvider>
+      <AppProviders>
+        <GuardRuntime />
+        <ShareRouter />
+        <Stack screenOptions={{ contentStyle: { backgroundColor: C.ink }, headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="token/[address]" />
+        </Stack>
+      </AppProviders>
+    </ShareIntentProvider>
   )
 }
 
-function RootStack() {
-  const { navigationHeaderOptions } = useTheme()
-  return (
-    <Stack screenOptions={{ ...navigationHeaderOptions }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="token/[address]" options={{ title: 'Token check' }} />
-      <Stack.Screen name="scan" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-    </Stack>
-  )
+// "Share to Tailguard" from Telegram, X or a browser: pull the token out of what was shared and open its check.
+function ShareRouter() {
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext()
+  useEffect(() => {
+    if (!hasShareIntent) return
+    const address = extractAddress(shareIntent.text ?? shareIntent.webUrl ?? '')
+    resetShareIntent()
+    if (address) {
+      router.push({ params: { address }, pathname: '/token/[address]' })
+    } else {
+      Alert.alert('No token found', 'Share a Solana contract address or a pump.fun, Dexscreener, Jupiter or X link.')
+    }
+  }, [hasShareIntent, shareIntent, resetShareIntent])
+  return null
 }
 
 // Alerts: open the token from a tapped notification, and check guards every minute while the app is open.
