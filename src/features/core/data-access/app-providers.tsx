@@ -10,7 +10,12 @@ import { ClusterProvider, useAppCluster } from '@/features/cluster/data-access/c
 import { createClusterProps } from '@/features/cluster/data-access/create-cluster-props'
 import { ShellUiThemeStatusBar } from '@/features/shell/ui/shell-ui-theme-status-bar'
 
-const identity: AppIdentity = { name: 'Tailguard', uri: 'tailguard://app' }
+// Wallets resolve the icon against an https uri; a custom scheme leaves them with a broken image.
+const identity: AppIdentity = {
+  icon: 'raw/main/assets/images/icon.png',
+  name: 'Tailguard',
+  uri: 'https://github.com/printernft/tailguard/',
+}
 const queryClient = new QueryClient()
 const clusterConfig = createClusterProps()
 
