@@ -148,8 +148,10 @@ export function buildVerdict({ info, token, pools = [], now = Date.now() }: Verd
 
   // Holders
   if (top10Pct !== null) {
-    if (top10Pct > 70) add('danger', 'A few wallets own most of it', `Top 10 wallets hold ${top10Pct.toFixed(1)}% (pool accounts can be in this list).`)
-    else if (top10Pct > 45) add('caution', 'Concentrated holders', `Top 10 wallets hold ${top10Pct.toFixed(1)}% (pool accounts can be in this list).`)
+    // Deep markets park supply in pools, treasuries and exchanges, so concentration only reads as Danger on thin ones.
+    const deep = liquidityUsd !== null && liquidityUsd >= 1_000_000
+    if (top10Pct > 70 && !deep) add('danger', 'A few wallets own most of it', `Top 10 wallets hold ${top10Pct.toFixed(1)}% (pool accounts can be in this list).`)
+    else if (top10Pct > 45) add('caution', 'Concentrated holders', `Top 10 wallets hold ${top10Pct.toFixed(1)}%. Pools, treasuries and exchanges can be in this list.`)
   }
   if (devPct !== null) {
     if (devPct > 20) add('danger', 'Developer holds a big bag', `The developer wallet holds ${devPct.toFixed(1)}% of supply.`)

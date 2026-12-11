@@ -48,6 +48,17 @@ test('a clean token says so without promising safety', () => {
   assert.equal(v.headline, 'No red flags found')
 })
 
+test('holder concentration is not Danger on a deep market', () => {
+  const v = buildVerdict({
+    info: { freeze_authority: 'no', gt_score: 70, holders: { count: 90000, distribution_percentage: { top_10: '82' } }, mint_authority: 'no' },
+    now: NOW,
+    pools: [{ address: 'p', pool_created_at: '2023-01-01T00:00:00Z', price_change_percentage: { h1: '0.2' }, reserve_in_usd: '6000000' }],
+    token: { market_cap_usd: '500000000', total_reserve_in_usd: '6000000' },
+  })
+  assert.equal(v.level, 'caution')
+  assert.ok(v.findings.some((f) => f.title === 'Concentrated holders'))
+})
+
 test('exit estimate follows the constant-product rule', () => {
   // $1M of liquidity: $500k quote side, 2% impact allows about $10.2k.
   const v = exitUsdAtImpact(1_000_000)
